@@ -243,51 +243,36 @@ const legendOpen = ref(true)
       </button>
     </div>
 
-    <div v-if="tasks.length > 0" class="absolute bottom-3 left-3 bg-white/95 backdrop-blur-sm rounded-lg ring-1 ring-slate-200 shadow-lg z-10 text-xs w-52 overflow-hidden">
+    <div v-if="tasks.length > 0" class="absolute bottom-3 left-3 bg-white/95 backdrop-blur-sm rounded-full ring-1 ring-slate-200 shadow-lg z-10 flex items-center gap-3 px-3 py-1.5 text-[11px] text-slate-700">
+      <div class="flex items-center gap-1.5" title="Inicio del proyecto">
+        <span class="w-3 h-3 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 ring-1 ring-emerald-200 flex-shrink-0" />
+        <span>Inicio</span>
+      </div>
+      <span class="w-px h-3 bg-slate-200" />
+      <div class="flex items-center gap-1.5" title="Fin del proyecto">
+        <span class="w-3 h-3 rounded-full bg-gradient-to-br from-slate-700 to-slate-900 ring-1 ring-amber-300 flex-shrink-0" />
+        <span>Fin</span>
+      </div>
+      <span class="w-px h-3 bg-slate-200" />
+      <div class="flex items-center gap-1.5" title="Ruta crítica (holgura = 0)">
+        <span class="w-4 h-0.5 bg-rose-500 flex-shrink-0" />
+        <span>Crítica</span>
+      </div>
+      <span class="w-px h-3 bg-slate-200" />
+      <div class="flex items-center gap-1.5" title="Ruta con holgura">
+        <span class="w-4 h-0.5 bg-slate-400 flex-shrink-0" />
+        <span>Con holgura</span>
+      </div>
+      <span class="w-px h-3 bg-slate-200" />
       <button
         type="button"
-        class="w-full px-2.5 py-1.5 flex items-center justify-between gap-2 hover:bg-slate-50 transition"
-        @click="legendOpen = !legendOpen"
+        class="flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800 transition"
+        title="Abrir diccionario de campos"
+        @click="showDictionary = true"
       >
-        <span class="flex items-center gap-1.5 font-semibold text-slate-800 text-[11px] uppercase tracking-wider">
-          <UIcon name="i-heroicons-information-circle" class="w-3.5 h-3.5 text-slate-400" />
-          Leyenda
-        </span>
-        <UIcon
-          :name="legendOpen ? 'i-heroicons-chevron-down' : 'i-heroicons-chevron-up'"
-          class="w-3.5 h-3.5 text-slate-400"
-        />
+        <UIcon name="i-heroicons-book-open" class="w-3.5 h-3.5" />
+        <span>Diccionario</span>
       </button>
-
-      <div v-if="legendOpen" class="border-t border-slate-100">
-        <div class="px-2.5 py-2 grid grid-cols-2 gap-x-2 gap-y-1.5 text-[10px] text-slate-600">
-          <div class="flex items-center gap-1.5">
-            <span class="w-3 h-3 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 ring-1 ring-emerald-200 flex-shrink-0" />
-            <span>Inicio</span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <span class="w-3 h-3 rounded-full bg-gradient-to-br from-slate-700 to-slate-900 ring-1 ring-amber-300 flex-shrink-0" />
-            <span>Fin</span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <span class="w-3 h-0.5 bg-rose-500 flex-shrink-0" />
-            <span>Crítica</span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <span class="w-3 h-0.5 bg-slate-400 flex-shrink-0" />
-            <span>Con holgura</span>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          class="w-full px-2.5 py-1.5 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[10px] font-semibold text-emerald-700 hover:bg-emerald-50 transition"
-          @click="showDictionary = true"
-        >
-          <UIcon name="i-heroicons-book-open" class="w-3.5 h-3.5" />
-          Abrir diccionario
-        </button>
-      </div>
     </div>
 
     <UModal v-model:open="showDictionary" title="Diccionario de campos del nodo">
