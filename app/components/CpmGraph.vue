@@ -82,13 +82,13 @@ const nodes = computed<Node[]>(() => {
     return {
       id: task.id,
       type: 'cpmNode',
-      position: { x: (lvl + 1) * 260, y: idx * 170 },
+      position: { x: (lvl + 1) * 290, y: idx * 230 },
       data: { task, unit: unit.value },
     }
   })
 
   const totalRows = Math.max(...Array.from(byLevel.values()).map(arr => arr.length), 1)
-  const centerY = ((totalRows - 1) * 170) / 2 + 30
+  const centerY = ((totalRows - 1) * 230) / 2 + 80
 
   const startNode: Node = {
     id: START_ID,
@@ -102,7 +102,7 @@ const nodes = computed<Node[]>(() => {
   const endNode: Node = {
     id: END_ID,
     type: 'cpmEndpoint',
-    position: { x: (maxLevel + 2) * 260, y: centerY },
+    position: { x: (maxLevel + 2) * 290, y: centerY },
     data: { kind: 'end' },
     draggable: false,
     selectable: false,
