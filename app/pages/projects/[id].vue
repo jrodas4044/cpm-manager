@@ -3,12 +3,14 @@ import { unitPlural, type Task, type TaskDependency, type CpmTask, type Project 
 
 const route = useRoute()
 const projectId = route.params.id as string
+const toast = useToast()
 
 const { fetchProject } = useProjects()
 const { fetchTasks, fetchDependencies, createTask, updateTask, deleteTask } = useTasks()
 
 const project = ref<Project | null>(null)
 const timeUnit = computed(() => project.value?.time_unit ?? 'days')
+const startDate = computed(() => project.value?.start_date)
 const rawTasks = ref<Task[]>([])
 const dependencies = ref<TaskDependency[]>([])
 const loading = ref(true)
@@ -23,6 +25,8 @@ const viewTabs = [
   { label: 'Grafo CPM', value: 'graph', icon: 'i-heroicons-share' },
   { label: 'Gantt', value: 'gantt', icon: 'i-heroicons-chart-bar' },
 ]
+
+const taskListRef = ref<{ focusSearch: () => void } | null>(null)
 
 async function load() {
   try {
@@ -59,8 +63,14 @@ function openEditForm(task: CpmTask) {
   showForm.value = true
 }
 
+function onGraphEdit(taskId: string) {
+  const task = cpmTasks.value.find(t => t.id === taskId)
+  if (task) openEditForm(task)
+}
+
 async function handleSaved(taskData: Task, deps: string[]) {
   showForm.value = false
+  const isEdit = !!editingTask.value
   try {
     if (editingTask.value) {
       const updated = await updateTask(editingTask.value.id, {
@@ -71,6 +81,7 @@ async function handleSaved(taskData: Task, deps: string[]) {
         assignee: taskData.assignee,
         start_date: taskData.start_date,
         status: taskData.status,
+        progress: taskData.progress,
       }, deps)
       rawTasks.value = rawTasks.value.map(t => t.id === updated.id ? updated : t)
     } else {
@@ -83,23 +94,99 @@ async function handleSaved(taskData: Task, deps: string[]) {
         assignee: taskData.assignee,
         start_date: taskData.start_date,
         status: taskData.status,
+        progress: taskData.progress,
       }, deps)
       rawTasks.value = [...rawTasks.value, created]
     }
     dependencies.value = await fetchDependencies(projectId)
+    toast.add({
+      title: isEdit ? 'Tarea actualizada' : 'Tarea creada',
+      color: 'success',
+      icon: 'i-heroicons-check-circle',
+    })
   } catch (e: any) {
-    error.value = e.message
+    toast.add({
+      title: 'Error al guardar',
+      description: e.message,
+      color: 'error',
+      icon: 'i-heroicons-x-circle',
+    })
   }
 }
 
 async function handleDelete(id: string) {
-  if (!confirm('¿Eliminar esta tarea?')) return
-  await deleteTask(id)
+  const task = rawTasks.value.find(t => t.id === id)
+  if (!task) return
+
+  const previousTasks = rawTasks.value
+  const previousDeps = dependencies.value
   rawTasks.value = rawTasks.value.filter(t => t.id !== id)
   dependencies.value = dependencies.value.filter(d => d.task_id !== id && d.depends_on_id !== id)
+
+  let undone = false
+  toast.add({
+    title: 'Tarea eliminada',
+    description: `"${task.name}" se eliminará en 5 segundos.`,
+    color: 'warning',
+    icon: 'i-heroicons-trash',
+    duration: 5000,
+    actions: [{
+      label: 'Deshacer',
+      color: 'primary',
+      variant: 'soft',
+      onClick: () => {
+        undone = true
+        rawTasks.value = previousTasks
+        dependencies.value = previousDeps
+        toast.add({
+          title: 'Eliminación cancelada',
+          color: 'success',
+          icon: 'i-heroicons-arrow-uturn-left',
+        })
+      },
+    }],
+  })
+
+  setTimeout(async () => {
+    if (undone) return
+    try {
+      await deleteTask(id)
+    } catch (e: any) {
+      rawTasks.value = previousTasks
+      dependencies.value = previousDeps
+      toast.add({
+        title: 'Error al eliminar',
+        description: e.message,
+        color: 'error',
+        icon: 'i-heroicons-x-circle',
+      })
+    }
+  }, 5000)
 }
 
-onMounted(load)
+function onKeydown(e: KeyboardEvent) {
+  if (showForm.value) return
+  const tag = (e.target as HTMLElement)?.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return
+
+  if (e.key === 'n' || e.key === 'N') {
+    e.preventDefault()
+    openAddForm()
+  } else if (e.key === '/') {
+    e.preventDefault()
+    taskListRef.value?.focusSearch()
+  } else if (e.key === 'ArrowLeft') {
+    view.value = 'graph'
+  } else if (e.key === 'ArrowRight') {
+    view.value = 'gantt'
+  }
+}
+
+onMounted(() => {
+  load()
+  window.addEventListener('keydown', onKeydown)
+})
+onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
@@ -108,19 +195,31 @@ onMounted(load)
       <UIcon name="i-heroicons-arrow-path" class="animate-spin w-8 h-8 text-slate-400" />
     </div>
 
-    <UAlert v-else-if="error" color="red" :description="error" />
+    <UAlert v-else-if="error" color="error" :description="error" />
 
     <template v-else>
       <div class="flex items-center justify-between gap-3 mb-4">
         <div class="flex items-center gap-3">
           <UButton icon="i-heroicons-arrow-left" variant="ghost" to="/" />
           <div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
               <h1 class="text-xl font-bold">{{ project?.name }}</h1>
               <UBadge v-if="project" color="neutral" variant="soft" size="sm">
                 <UIcon name="i-heroicons-clock" class="w-3 h-3 mr-1" />
                 {{ unitPlural(project.time_unit) }}
               </UBadge>
+              <UBadge v-if="project?.start_date" color="primary" variant="soft" size="sm">
+                <UIcon name="i-heroicons-calendar-days" class="w-3 h-3 mr-1" />
+                {{ new Date(project.start_date + 'T00:00:00').toLocaleDateString('es', { day: '2-digit', month: 'short', year: 'numeric' }) }}
+              </UBadge>
+              <div class="hidden md:flex items-center gap-1.5 text-[10px] text-slate-400 ml-2">
+                <kbd class="px-1.5 py-0.5 rounded border border-slate-300 bg-slate-50 font-mono">N</kbd>
+                <span>nueva</span>
+                <kbd class="px-1.5 py-0.5 rounded border border-slate-300 bg-slate-50 font-mono">/</kbd>
+                <span>buscar</span>
+                <kbd class="px-1.5 py-0.5 rounded border border-slate-300 bg-slate-50 font-mono">←/→</kbd>
+                <span>vista</span>
+              </div>
             </div>
             <p v-if="project?.description" class="text-sm text-slate-500">{{ project.description }}</p>
           </div>
@@ -148,10 +247,12 @@ onMounted(load)
       <div class="flex gap-4 flex-1 min-h-0">
         <div class="w-72 flex-shrink-0 bg-white rounded-lg border p-4 flex flex-col">
           <TaskList
+            ref="taskListRef"
             :tasks="cpmTasks"
             :dependencies="dependencies"
             :total-duration="totalDuration"
             :time-unit="timeUnit"
+            :start-date="startDate"
             @add="openAddForm"
             @edit="openEditForm"
             @delete="handleDelete"
@@ -159,8 +260,20 @@ onMounted(load)
         </div>
 
         <div class="flex-1 bg-white rounded-lg border overflow-hidden">
-          <CpmGraph v-if="view === 'graph'" :tasks="cpmTasks" :dependencies="dependencies" :time-unit="timeUnit" />
-          <CpmGantt v-else :tasks="cpmTasks" :total-duration="totalDuration" :time-unit="timeUnit" />
+          <CpmGraph
+            v-if="view === 'graph'"
+            :tasks="cpmTasks"
+            :dependencies="dependencies"
+            :time-unit="timeUnit"
+            @edit-task="onGraphEdit"
+          />
+          <CpmGantt
+            v-else
+            :tasks="cpmTasks"
+            :total-duration="totalDuration"
+            :time-unit="timeUnit"
+            :start-date="startDate"
+          />
         </div>
       </div>
     </template>

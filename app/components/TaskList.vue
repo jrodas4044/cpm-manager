@@ -1,12 +1,18 @@
 <script setup lang="ts">
-import { unitShort, unitPlural, type Task, type TaskDependency, type CpmTask, type TimeUnit } from '~/types'
+import { unitShort, unitPlural, offsetToDate, formatRealDate, type Task, type TaskDependency, type CpmTask, type TimeUnit } from '~/types'
 
 const props = defineProps<{
   tasks: CpmTask[]
   dependencies: TaskDependency[]
   totalDuration: number
   timeUnit: TimeUnit
+  startDate?: string
 }>()
+
+const searchInput = ref<HTMLInputElement | null>(null)
+defineExpose({
+  focusSearch: () => searchInput.value?.focus(),
+})
 
 defineEmits<{
   add: []
@@ -88,6 +94,7 @@ function fmt(n: number): string {
       <div class="relative mb-1.5">
         <UIcon name="i-heroicons-magnifying-glass" class="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-400" />
         <input
+          ref="searchInput"
           v-model="search"
           type="text"
           placeholder="Buscar…"
@@ -178,6 +185,10 @@ function fmt(n: number): string {
           />
         </button>
 
+        <div v-if="task.progress > 0" class="h-0.5 bg-slate-100 relative overflow-hidden mx-2.5">
+          <div class="absolute inset-y-0 left-0 bg-emerald-500" :style="{ width: `${task.progress}%` }" />
+        </div>
+
         <div v-if="expanded.has(task.id)" class="pl-2.5 pr-2 pb-2 border-t border-slate-100 pt-1.5 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <span :class="['inline-flex items-center gap-1 text-[10px] font-semibold', statusConfig[task.status].text]">
@@ -204,6 +215,23 @@ function fmt(n: number): string {
               </span>
               <span class="truncate">{{ task.assignee }}</span>
             </div>
+          </div>
+
+          <div v-if="task.progress > 0" class="flex items-center gap-1.5 text-[10px]">
+            <span class="text-slate-400 uppercase tracking-wider font-semibold w-12">Progreso</span>
+            <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-emerald-400 to-emerald-600" :style="{ width: `${task.progress}%` }" />
+            </div>
+            <span class="font-mono font-bold text-emerald-700 tabular-nums w-9 text-right">{{ task.progress }}%</span>
+          </div>
+
+          <div v-if="startDate" class="flex items-center gap-1.5 text-[10px] text-slate-500">
+            <UIcon name="i-heroicons-calendar-days" class="w-2.5 h-2.5 text-slate-400 flex-shrink-0" />
+            <span class="font-mono">
+              {{ formatRealDate(offsetToDate(startDate, task.es, timeUnit), timeUnit) }}
+              <span class="text-slate-300 mx-0.5">→</span>
+              {{ formatRealDate(offsetToDate(startDate, task.ef, timeUnit), timeUnit) }}
+            </span>
           </div>
 
           <div v-if="predecessorNames(task.id).length > 0" class="flex items-start gap-1 text-[10px]">

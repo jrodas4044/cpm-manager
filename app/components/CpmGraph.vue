@@ -11,7 +11,18 @@ const props = defineProps<{
   timeUnit: TimeUnit
 }>()
 
+const emit = defineEmits<{
+  'edit-task': [taskId: string]
+}>()
+
 const unit = computed(() => unitShort(props.timeUnit))
+
+function onNodeClick(event: any) {
+  const id = event.node?.id
+  if (id && id !== START_ID && id !== END_ID) {
+    emit('edit-task', id)
+  }
+}
 
 const nodeTypes = {
   cpmNode: markRaw(CpmNode),
@@ -176,6 +187,7 @@ const showDictionary = ref(false)
       :node-types="nodeTypes"
       :fit-view-on-init="true"
       class="w-full h-full"
+      @node-click="onNodeClick"
     />
 
     <div v-if="tasks.length > 0" class="absolute bottom-3 left-3 bg-white rounded-lg border shadow-lg z-10 text-sm w-72">

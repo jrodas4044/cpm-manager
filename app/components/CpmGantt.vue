@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { unitShort, type CpmTask, type TimeUnit } from '~/types'
+import { unitShort, offsetToDate, formatRealDate, type CpmTask, type TimeUnit } from '~/types'
 
 const props = defineProps<{
   tasks: CpmTask[]
   totalDuration: number
   timeUnit: TimeUnit
+  startDate?: string
 }>()
 
 const u = computed(() => unitShort(props.timeUnit))
@@ -56,10 +57,13 @@ function barWidth(duration: number): number {
           <div
             v-for="d in dayMarkers"
             :key="`m-${d}`"
-            class="absolute top-0 bottom-0 border-l border-slate-200 flex items-center justify-center text-[10px] text-slate-400"
+            class="absolute top-0 bottom-0 border-l border-slate-200 flex items-center justify-center text-[9px] text-slate-500"
             :style="{ left: `${d * PX_PER_DAY}px`, width: `${PX_PER_DAY}px` }"
           >
-            {{ u }}{{ d }}
+            <span v-if="startDate" class="text-center leading-tight px-0.5 truncate">
+              {{ formatRealDate(offsetToDate(startDate, d, timeUnit), timeUnit) }}
+            </span>
+            <span v-else>{{ u }}{{ d }}</span>
           </div>
         </div>
       </div>
@@ -96,16 +100,23 @@ function barWidth(duration: number): number {
           />
 
           <div
-            class="absolute rounded top-1/2 -translate-y-1/2 flex items-center px-2 text-[10px] font-medium text-white shadow-sm"
-            :class="task.isCritical ? 'bg-rose-500' : 'bg-blue-500'"
+            class="absolute rounded top-1/2 -translate-y-1/2 flex items-center px-2 text-[10px] font-medium text-white shadow-sm overflow-hidden"
+            :class="task.isCritical ? 'bg-rose-500' : 'bg-sky-500'"
             :style="{
               left: `${barLeft(task.es)}px`,
               width: `${barWidth(task.duration)}px`,
               height: '20px',
             }"
-            :title="`${task.name}: ES ${task.es.toFixed(2)} → EF ${task.ef.toFixed(2)} (${task.duration.toFixed(2)}${u})`"
+            :title="`${task.name}: ${task.duration.toFixed(2)}${u} · ${task.progress}% completo`"
           >
-            <span class="truncate">{{ task.duration.toFixed(1) }}{{ u }}</span>
+            <div
+              v-if="task.progress > 0"
+              class="absolute inset-y-0 left-0 bg-black/25"
+              :style="{ width: `${task.progress}%` }"
+            />
+            <span class="relative z-10 truncate">
+              {{ task.duration.toFixed(1) }}{{ u }}<span v-if="task.progress > 0"> · {{ task.progress }}%</span>
+            </span>
           </div>
         </div>
       </div>

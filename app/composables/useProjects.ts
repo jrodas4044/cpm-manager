@@ -12,10 +12,15 @@ export function useProjects() {
     return data as Project[]
   }
 
-  async function createProject(name: string, description?: string, time_unit: TimeUnit = 'days'): Promise<Project> {
+  async function createProject(
+    name: string,
+    description?: string,
+    time_unit: TimeUnit = 'days',
+    start_date?: string,
+  ): Promise<Project> {
     const { data, error } = await supabase
       .from('projects')
-      .insert({ name, description, time_unit })
+      .insert({ name, description, time_unit, start_date })
       .select()
       .single()
     if (error) throw error

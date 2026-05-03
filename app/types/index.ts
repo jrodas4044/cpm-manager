@@ -5,6 +5,7 @@ export interface Project {
   name: string
   description?: string
   time_unit: TimeUnit
+  start_date?: string
   created_at: string
 }
 
@@ -26,6 +27,7 @@ export interface Task {
   assignee?: string
   start_date?: string
   status: 'pending' | 'in_progress' | 'completed'
+  progress: number
   created_at: string
 }
 
@@ -53,4 +55,27 @@ export interface CpmResult {
   tasks: CpmTask[]
   criticalPath: string[]
   totalDuration: number
+}
+
+export function offsetToDate(startDate: string | undefined, offset: number, unit: TimeUnit): Date | null {
+  if (!startDate) return null
+  const base = new Date(startDate + 'T00:00:00')
+  if (isNaN(base.getTime())) return null
+  const result = new Date(base)
+  if (unit === 'hours') {
+    result.setHours(result.getHours() + offset)
+  } else if (unit === 'weeks') {
+    result.setDate(result.getDate() + offset * 7)
+  } else {
+    result.setDate(result.getDate() + offset)
+  }
+  return result
+}
+
+export function formatRealDate(date: Date | null, unit: TimeUnit): string {
+  if (!date) return ''
+  if (unit === 'hours') {
+    return date.toLocaleString('es', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+  }
+  return date.toLocaleDateString('es', { day: '2-digit', month: 'short' })
 }

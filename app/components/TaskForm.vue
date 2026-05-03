@@ -27,6 +27,7 @@ const form = reactive({
   assignee: '',
   start_date: '',
   status: 'pending' as Task['status'],
+  progress: 0,
   deps: [] as string[],
 })
 
@@ -43,6 +44,7 @@ watch(() => props.open, (val) => {
       form.assignee = props.editing.assignee ?? ''
       form.start_date = props.editing.start_date ?? ''
       form.status = props.editing.status
+      form.progress = props.editing.progress ?? 0
       form.deps = props.currentDeps ?? []
     } else {
       form.name = ''
@@ -52,6 +54,7 @@ watch(() => props.open, (val) => {
       form.assignee = ''
       form.start_date = ''
       form.status = 'pending'
+      form.progress = 0
       form.deps = []
     }
   }
@@ -101,6 +104,7 @@ function submit() {
     assignee: form.assignee.trim() || undefined,
     start_date: form.start_date || undefined,
     status: form.status,
+    progress: form.progress,
   }
   emit('saved', { ...taskData, id: '', project_id: props.projectId, created_at: '' } as Task, form.deps)
 }
@@ -147,6 +151,20 @@ function submit() {
 
         <UFormField label="Estado">
           <USelect v-model="form.status" :items="statusOptions" />
+        </UFormField>
+
+        <UFormField :label="`Progreso: ${form.progress}%`">
+          <input
+            v-model.number="form.progress"
+            type="range"
+            min="0"
+            max="100"
+            step="5"
+            class="w-full accent-emerald-500"
+          />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+            <span>0%</span><span>50%</span><span>100%</span>
+          </div>
         </UFormField>
 
         <UFormField v-if="availablePredecessors.length > 0" label="Predecesoras">

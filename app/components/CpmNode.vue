@@ -145,6 +145,13 @@ const slack = computed(() => props.data.task.slack)
       <span>Holgura: <span class="font-mono tabular-nums">{{ fmt(slack) }}{{ data.unit }}</span></span>
     </div>
 
+    <div v-if="data.task.progress > 0" class="h-1.5 bg-slate-100 relative overflow-hidden" :title="`Progreso: ${data.task.progress}%`">
+      <div
+        class="absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-400 to-emerald-600 transition-all"
+        :style="{ width: `${data.task.progress}%` }"
+      />
+    </div>
+
     <Handle
       type="source"
       :position="Position.Right"

@@ -10,6 +10,7 @@ const task = (id: string, duration: number): Task => ({
   most_likely_duration: duration,
   pessimistic_duration: duration,
   status: 'pending',
+  progress: 0,
   created_at: '',
 })
 
@@ -21,6 +22,7 @@ const pertTask = (id: string, o: number, m: number, p: number): Task => ({
   most_likely_duration: m,
   pessimistic_duration: p,
   status: 'pending',
+  progress: 0,
   created_at: '',
 })
 

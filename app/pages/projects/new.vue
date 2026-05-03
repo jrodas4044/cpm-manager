@@ -8,6 +8,7 @@ const form = reactive({
   name: '',
   description: '',
   time_unit: 'days' as TimeUnit,
+  start_date: '',
 })
 const loading = ref(false)
 const error = ref<string | null>(null)
@@ -26,7 +27,8 @@ async function submit() {
     const project = await createProject(
       form.name.trim(),
       form.description.trim() || undefined,
-      form.time_unit
+      form.time_unit,
+      form.start_date || undefined,
     )
     router.push(`/projects/${project.id}`)
   } catch (e: any) {
@@ -58,6 +60,14 @@ async function submit() {
           <template #help>
             <span class="text-xs text-slate-500">
               Define cómo se interpretan las duraciones de las tareas. No se puede cambiar después.
+            </span>
+          </template>
+        </UFormField>
+        <UFormField label="Fecha de inicio">
+          <UInput v-model="form.start_date" type="date" />
+          <template #help>
+            <span class="text-xs text-slate-500">
+              Opcional. Si la defines, las tareas mostrarán fechas reales en lugar de offsets.
             </span>
           </template>
         </UFormField>
