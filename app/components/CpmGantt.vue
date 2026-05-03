@@ -78,7 +78,7 @@ function barWidth(duration: number): number {
           class="flex items-center px-3 text-sm border-r border-slate-200 truncate"
           :style="{ width: `${LABEL_WIDTH}px`, minWidth: `${LABEL_WIDTH}px` }"
         >
-          <span :class="['w-2 h-2 rounded-full mr-2 flex-shrink-0', task.isCritical ? 'bg-rose-500' : 'bg-slate-300']" />
+          <span :class="['w-2 h-2 rounded-full mr-2 flex-shrink-0', task.isCritical ? 'bg-rose-500' : task.isNearCritical ? 'bg-amber-500' : 'bg-slate-300']" />
           <span class="truncate">{{ task.name }}</span>
         </div>
         <div class="relative" :style="{ width: `${timelineWidth}px` }">
@@ -101,7 +101,7 @@ function barWidth(duration: number): number {
 
           <div
             class="absolute rounded top-1/2 -translate-y-1/2 flex items-center px-2 text-[10px] font-medium text-white shadow-sm overflow-hidden"
-            :class="task.isCritical ? 'bg-rose-500' : 'bg-sky-500'"
+            :class="task.isCritical ? 'bg-rose-500' : task.isNearCritical ? 'bg-amber-500' : 'bg-sky-500'"
             :style="{
               left: `${barLeft(task.es)}px`,
               width: `${barWidth(task.duration)}px`,
@@ -124,15 +124,19 @@ function barWidth(duration: number): number {
       <div class="flex items-center gap-4 mt-3 px-3 py-2 text-xs text-slate-600 border-t bg-slate-50 sticky bottom-0">
         <div class="flex items-center gap-1">
           <span class="w-3 h-3 rounded bg-rose-500 inline-block" />
-          <span>Tarea crítica</span>
+          <span>Crítica</span>
         </div>
         <div class="flex items-center gap-1">
-          <span class="w-3 h-3 rounded bg-blue-500 inline-block" />
-          <span>Tarea con holgura</span>
+          <span class="w-3 h-3 rounded bg-amber-500 inline-block" />
+          <span>Casi crítica</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="w-3 h-3 rounded bg-sky-500 inline-block" />
+          <span>Con holgura</span>
         </div>
         <div class="flex items-center gap-1">
           <span class="w-3 border border-dashed border-slate-400 inline-block" />
-          <span>Margen de holgura (LF − ES)</span>
+          <span>Margen (LF − ES)</span>
         </div>
       </div>
     </div>
