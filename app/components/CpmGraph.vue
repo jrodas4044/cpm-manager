@@ -275,7 +275,7 @@ const legendOpen = ref(true)
       </button>
     </div>
 
-    <UModal v-model:open="showDictionary" :ui="{ content: 'sm:max-w-2xl' }">
+    <UModal v-model:open="showDictionary" :ui="{ content: 'sm:max-w-2xl bg-white' }">
       <template #content>
         <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 px-6 py-5 text-white relative overflow-hidden">
           <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle at 30% 50%, white 0.5px, transparent 0.5px); background-size: 12px 12px" />
@@ -299,9 +299,12 @@ const legendOpen = ref(true)
           </div>
         </div>
 
-        <div class="px-6 py-5 max-h-[70vh] overflow-y-auto">
-          <div class="mb-5 p-3 rounded-lg bg-slate-50 ring-1 ring-slate-200">
-            <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Anatomía del nodo</div>
+        <div class="px-6 py-5 max-h-[70vh] overflow-y-auto bg-white">
+          <div class="mb-5 p-4 rounded-xl bg-gradient-to-br from-slate-50 to-white ring-1 ring-slate-200">
+            <div class="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2.5">
+              <UIcon name="i-heroicons-cube-transparent" class="w-3.5 h-3.5 text-slate-400" />
+              Anatomía del nodo
+            </div>
             <div class="flex items-center gap-3 text-[11px]">
               <div class="rounded-md ring-2 ring-slate-300 bg-white px-2 py-1.5 flex-shrink-0 shadow-sm">
                 <div class="font-bold text-xs text-slate-800 leading-tight">Tarea</div>
@@ -323,8 +326,10 @@ const legendOpen = ref(true)
           <div class="space-y-4">
             <div>
               <div class="flex items-center gap-2 mb-2">
-                <div class="w-1 h-4 rounded-full bg-amber-500" />
-                <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Estimación</h3>
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-amber-500 text-white shadow-sm">
+                  <UIcon name="i-heroicons-calculator" class="w-3 h-3" />
+                </span>
+                <h3 class="text-[11px] font-bold text-amber-800 uppercase tracking-widest">Estimación</h3>
               </div>
               <div class="rounded-xl ring-1 ring-amber-200 bg-gradient-to-br from-amber-50 to-amber-50/30 overflow-hidden">
                 <div class="p-3 flex gap-3">
@@ -349,8 +354,10 @@ const legendOpen = ref(true)
 
             <div>
               <div class="flex items-center gap-2 mb-2">
-                <div class="w-1 h-4 rounded-full bg-emerald-500" />
-                <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Pasada hacia adelante (Forward pass)</h3>
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-emerald-500 text-white shadow-sm">
+                  <UIcon name="i-heroicons-arrow-right" class="w-3 h-3" />
+                </span>
+                <h3 class="text-[11px] font-bold text-emerald-800 uppercase tracking-widest">Pasada hacia adelante</h3>
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <div class="rounded-lg ring-1 ring-emerald-200 bg-emerald-50/40 p-3">
@@ -376,8 +383,10 @@ const legendOpen = ref(true)
 
             <div>
               <div class="flex items-center gap-2 mb-2">
-                <div class="w-1 h-4 rounded-full bg-sky-500" />
-                <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Pasada hacia atrás (Backward pass)</h3>
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-sky-500 text-white shadow-sm">
+                  <UIcon name="i-heroicons-arrow-left" class="w-3 h-3" />
+                </span>
+                <h3 class="text-[11px] font-bold text-sky-800 uppercase tracking-widest">Pasada hacia atrás</h3>
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <div class="rounded-lg ring-1 ring-sky-200 bg-sky-50/40 p-3">
@@ -403,8 +412,10 @@ const legendOpen = ref(true)
 
             <div>
               <div class="flex items-center gap-2 mb-2">
-                <div class="w-1 h-4 rounded-full bg-rose-500" />
-                <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Indicador clave</h3>
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-rose-500 text-white shadow-sm">
+                  <UIcon name="i-heroicons-fire" class="w-3 h-3" />
+                </span>
+                <h3 class="text-[11px] font-bold text-rose-800 uppercase tracking-widest">Indicador clave</h3>
               </div>
               <div class="rounded-xl ring-1 ring-rose-200 bg-gradient-to-br from-rose-50 to-rose-100/40 p-4">
                 <div class="flex gap-3">
