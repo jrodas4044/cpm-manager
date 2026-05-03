@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { VueFlow } from '@vue-flow/core'
+import { VueFlow, useVueFlow } from '@vue-flow/core'
 import type { Node, Edge } from '@vue-flow/core'
 import { unitShort, unitPlural, type CpmTask, type TaskDependency, type TimeUnit } from '~/types'
 import CpmNode from './CpmNode.vue'
@@ -16,6 +16,18 @@ const emit = defineEmits<{
 }>()
 
 const unit = computed(() => unitShort(props.timeUnit))
+
+const { zoomIn, zoomOut, fitView, setNodes } = useVueFlow()
+
+function handleFit() {
+  fitView({ padding: 0.25, duration: 300 })
+}
+
+function handleReorder() {
+  // Restore the auto-computed positions (in case user dragged nodes around)
+  setNodes(nodes.value)
+  setTimeout(() => fitView({ padding: 0.25, duration: 400 }), 50)
+}
 
 function onNodeClick(event: any) {
   const id = event.node?.id
@@ -193,6 +205,42 @@ const showDictionary = ref(false)
       class="w-full h-full"
       @node-click="onNodeClick"
     />
+
+    <div v-if="tasks.length > 0" class="absolute top-3 right-3 z-10 flex flex-col gap-1 bg-white rounded-lg border shadow-lg p-1">
+      <button
+        type="button"
+        class="w-8 h-8 rounded-md flex items-center justify-center text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition"
+        title="Acercar (zoom in)"
+        @click="zoomIn()"
+      >
+        <UIcon name="i-heroicons-plus" class="w-4 h-4" />
+      </button>
+      <button
+        type="button"
+        class="w-8 h-8 rounded-md flex items-center justify-center text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition"
+        title="Alejar (zoom out)"
+        @click="zoomOut()"
+      >
+        <UIcon name="i-heroicons-minus" class="w-4 h-4" />
+      </button>
+      <div class="border-t border-slate-200 my-0.5" />
+      <button
+        type="button"
+        class="w-8 h-8 rounded-md flex items-center justify-center text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition"
+        title="Centrar y ajustar al área visible"
+        @click="handleFit"
+      >
+        <UIcon name="i-heroicons-viewfinder-circle" class="w-4 h-4" />
+      </button>
+      <button
+        type="button"
+        class="w-8 h-8 rounded-md flex items-center justify-center text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition"
+        title="Reordenar nodos automáticamente"
+        @click="handleReorder"
+      >
+        <UIcon name="i-heroicons-squares-2x2" class="w-4 h-4" />
+      </button>
+    </div>
 
     <div v-if="tasks.length > 0" class="absolute bottom-3 left-3 bg-white rounded-lg border shadow-lg z-10 text-sm w-72">
       <div class="px-4 py-2.5 border-b bg-slate-50 rounded-t-lg font-semibold text-slate-700 flex items-center justify-between">
