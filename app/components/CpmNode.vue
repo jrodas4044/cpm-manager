@@ -2,7 +2,7 @@
 import { Handle, Position } from '@vue-flow/core'
 import type { CpmTask } from '~/types'
 
-const props = defineProps<{ data: { task: CpmTask } }>()
+defineProps<{ data: { task: CpmTask; unit: string } }>()
 
 function fmt(n: number): string {
   return Number.isInteger(n) ? n.toString() : n.toFixed(2)
@@ -29,7 +29,7 @@ function fmt(n: number): string {
 
     <div class="px-2 py-1 text-center text-[10px] text-gray-500 border-b border-gray-100">
       PERT (O/M/P): {{ data.task.optimistic_duration }}/{{ data.task.most_likely_duration }}/{{ data.task.pessimistic_duration }}
-      → <strong class="text-gray-700">{{ fmt(data.task.duration) }}d</strong>
+      → <strong class="text-gray-700">{{ fmt(data.task.duration) }}{{ data.unit }}</strong>
     </div>
 
     <div class="px-2 py-1 grid grid-cols-2 gap-x-2 gap-y-0.5 text-gray-600">
@@ -47,7 +47,7 @@ function fmt(n: number): string {
           : 'bg-gray-50 border-gray-200 text-gray-500'
       ]"
     >
-      Holgura: {{ fmt(data.task.slack) }}d
+      Holgura: {{ fmt(data.task.slack) }}{{ data.unit }}
     </div>
 
     <Handle type="source" :position="Position.Right" />

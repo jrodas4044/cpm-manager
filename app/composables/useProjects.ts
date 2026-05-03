@@ -1,4 +1,4 @@
-import type { Project } from '~/types'
+import type { Project, TimeUnit } from '~/types'
 
 export function useProjects() {
   const supabase = useSupabaseClient()
@@ -12,10 +12,10 @@ export function useProjects() {
     return data as Project[]
   }
 
-  async function createProject(name: string, description?: string): Promise<Project> {
+  async function createProject(name: string, description?: string, time_unit: TimeUnit = 'days'): Promise<Project> {
     const { data, error } = await supabase
       .from('projects')
-      .insert({ name, description })
+      .insert({ name, description, time_unit })
       .select()
       .single()
     if (error) throw error

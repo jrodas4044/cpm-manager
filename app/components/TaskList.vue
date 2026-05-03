@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import type { Task, TaskDependency, CpmTask } from '~/types'
+import { unitShort, unitPlural, type Task, type TaskDependency, type CpmTask, type TimeUnit } from '~/types'
 
 const props = defineProps<{
   tasks: CpmTask[]
   dependencies: TaskDependency[]
   totalDuration: number
+  timeUnit: TimeUnit
 }>()
+
+const u = computed(() => unitShort(props.timeUnit))
+const uPlural = computed(() => unitPlural(props.timeUnit))
 
 defineEmits<{
   add: []
@@ -66,12 +70,12 @@ function predecessorNames(taskId: string): string {
                 PERT (O/M/P):
                 <strong>{{ task.optimistic_duration }}/{{ task.most_likely_duration }}/{{ task.pessimistic_duration }}</strong>
               </div>
-              <div>Duración esperada: <strong>{{ task.duration.toFixed(2) }}d</strong></div>
+              <div>Duración esperada: <strong>{{ task.duration.toFixed(2) }}{{ u }}</strong></div>
               <div v-if="task.assignee">Responsable: {{ task.assignee }}</div>
               <div>
                 Holgura:
                 <strong :class="task.isCritical ? 'text-red-600' : 'text-gray-600'">
-                  {{ task.slack.toFixed(2) }}d
+                  {{ task.slack.toFixed(2) }}{{ u }}
                 </strong>
               </div>
               <div v-if="predecessorNames(task.id)">
@@ -95,7 +99,7 @@ function predecessorNames(taskId: string): string {
     <div v-if="tasks.length > 0" class="mt-3 pt-3 border-t text-sm">
       <div class="flex justify-between text-gray-600">
         <span>Duración total:</span>
-        <strong>{{ totalDuration.toFixed(2) }} días</strong>
+        <strong>{{ totalDuration.toFixed(2) }} {{ uPlural }}</strong>
       </div>
       <div class="flex justify-between text-red-600 mt-1">
         <span>Tareas críticas:</span>

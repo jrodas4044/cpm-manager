@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { VueFlow } from '@vue-flow/core'
 import type { Node, Edge } from '@vue-flow/core'
-import type { CpmTask, TaskDependency } from '~/types'
+import { unitShort, unitPlural, type CpmTask, type TaskDependency, type TimeUnit } from '~/types'
 import CpmNode from './CpmNode.vue'
 import CpmEndpointNode from './CpmEndpointNode.vue'
 
 const props = defineProps<{
   tasks: CpmTask[]
   dependencies: TaskDependency[]
+  timeUnit: TimeUnit
 }>()
+
+const unit = computed(() => unitShort(props.timeUnit))
 
 const nodeTypes = {
   cpmNode: markRaw(CpmNode),
@@ -80,7 +83,7 @@ const nodes = computed<Node[]>(() => {
       id: task.id,
       type: 'cpmNode',
       position: { x: (lvl + 1) * 260, y: idx * 170 },
-      data: { task },
+      data: { task, unit: unit.value },
     }
   })
 
@@ -221,7 +224,7 @@ const showDictionary = ref(false)
             <div class="text-sm">
               <div class="font-semibold text-gray-700">Estimaciones de duración</div>
               <p class="text-gray-600">
-                Tres estimaciones por tarea: <strong>O</strong>ptimista, <strong>M</strong>ás probable, <strong>P</strong>esimista.
+                Tres estimaciones por tarea (en {{ unitPlural(timeUnit) }}): <strong>O</strong>ptimista, <strong>M</strong>ás probable, <strong>P</strong>esimista.
                 La duración esperada se calcula con la fórmula <code class="bg-white px-1 rounded">(O + 4M + P) / 6</code>.
               </p>
             </div>
@@ -232,7 +235,7 @@ const showDictionary = ref(false)
             <div class="text-sm">
               <div class="font-semibold text-gray-700">Early Start (Inicio temprano)</div>
               <p class="text-gray-600">
-                El día más temprano en que la tarea puede comenzar, considerando que todas sus predecesoras ya terminaron.
+                El momento más temprano en que la tarea puede comenzar (en {{ unitPlural(timeUnit) }} desde el inicio del proyecto), considerando que todas sus predecesoras ya terminaron.
               </p>
             </div>
           </div>
@@ -272,7 +275,7 @@ const showDictionary = ref(false)
             <div class="text-sm">
               <div class="font-semibold text-red-700">Slack / Float</div>
               <p class="text-gray-700">
-                Días que la tarea puede retrasarse sin afectar el proyecto. Se calcula como <code class="bg-white px-1 rounded">LS − ES</code>.
+                Tiempo que la tarea puede retrasarse sin afectar el proyecto (en {{ unitPlural(timeUnit) }}). Se calcula como <code class="bg-white px-1 rounded">LS − ES</code>.
                 <br />
                 <strong class="text-red-600">Si la holgura es 0, la tarea es crítica</strong> y cualquier retraso atrasa todo el proyecto.
               </p>

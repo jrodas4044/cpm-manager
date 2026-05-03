@@ -1,17 +1,33 @@
 <script setup lang="ts">
+import type { TimeUnit } from '~/types'
+
 const { createProject } = useProjects()
 const router = useRouter()
 
-const form = reactive({ name: '', description: '' })
+const form = reactive({
+  name: '',
+  description: '',
+  time_unit: 'days' as TimeUnit,
+})
 const loading = ref(false)
 const error = ref<string | null>(null)
+
+const unitOptions = [
+  { label: 'Horas', value: 'hours' },
+  { label: 'Días', value: 'days' },
+  { label: 'Semanas', value: 'weeks' },
+]
 
 async function submit() {
   if (!form.name.trim()) return
   loading.value = true
   error.value = null
   try {
-    const project = await createProject(form.name.trim(), form.description.trim() || undefined)
+    const project = await createProject(
+      form.name.trim(),
+      form.description.trim() || undefined,
+      form.time_unit
+    )
     router.push(`/projects/${project.id}`)
   } catch (e: any) {
     error.value = e.message
@@ -36,6 +52,14 @@ async function submit() {
         </UFormField>
         <UFormField label="Descripción">
           <UTextarea v-model="form.description" placeholder="Descripción opcional..." />
+        </UFormField>
+        <UFormField label="Unidad de tiempo" required>
+          <USelect v-model="form.time_unit" :items="unitOptions" />
+          <template #help>
+            <span class="text-xs text-gray-500">
+              Define cómo se interpretan las duraciones de las tareas. No se puede cambiar después.
+            </span>
+          </template>
         </UFormField>
         <div class="flex gap-3 justify-end">
           <UButton variant="ghost" to="/">Cancelar</UButton>

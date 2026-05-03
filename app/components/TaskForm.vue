@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { pertDuration, type Task, type TaskDependency } from '~/types'
+import { pertDuration, unitPlural, type Task, type TaskDependency, type TimeUnit } from '~/types'
 import { detectCycle } from '~/composables/useCpm'
 
 const props = defineProps<{
@@ -9,7 +9,10 @@ const props = defineProps<{
   dependencies: TaskDependency[]
   editing?: Task
   currentDeps?: string[]
+  timeUnit: TimeUnit
 }>()
+
+const unitName = computed(() => unitPlural(props.timeUnit))
 
 const emit = defineEmits<{
   close: []
@@ -112,7 +115,7 @@ function submit() {
         </UFormField>
 
         <div>
-          <p class="text-sm font-medium text-gray-700 mb-2">Estimaciones PERT (días) <span class="text-red-500">*</span></p>
+          <p class="text-sm font-medium text-gray-700 mb-2">Estimaciones PERT ({{ unitName }}) <span class="text-red-500">*</span></p>
           <div class="grid grid-cols-3 gap-3">
             <UFormField label="Optimista">
               <UInput v-model.number="form.optimistic_duration" type="number" :min="1" />
@@ -126,7 +129,7 @@ function submit() {
           </div>
           <p class="mt-1 text-xs" :class="durationsValid ? 'text-gray-500' : 'text-red-500'">
             <template v-if="durationsValid">
-              Estimación esperada: <strong>{{ pertEstimate.toFixed(2) }} días</strong> (fórmula: (O + 4M + P) / 6)
+              Estimación esperada: <strong>{{ pertEstimate.toFixed(2) }} {{ unitName }}</strong> (fórmula: (O + 4M + P) / 6)
             </template>
             <template v-else>
               Debe cumplirse: optimista ≤ más probable ≤ pesimista, y todos &gt; 0.

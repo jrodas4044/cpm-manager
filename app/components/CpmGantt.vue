@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import type { CpmTask } from '~/types'
+import { unitShort, type CpmTask, type TimeUnit } from '~/types'
 
 const props = defineProps<{
   tasks: CpmTask[]
   totalDuration: number
+  timeUnit: TimeUnit
 }>()
+
+const u = computed(() => unitShort(props.timeUnit))
 
 const PX_PER_DAY = 40
 const ROW_HEIGHT = 36
@@ -56,7 +59,7 @@ function barWidth(duration: number): number {
             class="absolute top-0 bottom-0 border-l border-gray-200 flex items-center justify-center text-[10px] text-gray-400"
             :style="{ left: `${d * PX_PER_DAY}px`, width: `${PX_PER_DAY}px` }"
           >
-            d{{ d }}
+            {{ u }}{{ d }}
           </div>
         </div>
       </div>
@@ -100,9 +103,9 @@ function barWidth(duration: number): number {
               width: `${barWidth(task.duration)}px`,
               height: '20px',
             }"
-            :title="`${task.name}: ES ${task.es.toFixed(2)} → EF ${task.ef.toFixed(2)} (${task.duration.toFixed(2)}d)`"
+            :title="`${task.name}: ES ${task.es.toFixed(2)} → EF ${task.ef.toFixed(2)} (${task.duration.toFixed(2)}${u})`"
           >
-            <span class="truncate">{{ task.duration.toFixed(1) }}d</span>
+            <span class="truncate">{{ task.duration.toFixed(1) }}{{ u }}</span>
           </div>
         </div>
       </div>

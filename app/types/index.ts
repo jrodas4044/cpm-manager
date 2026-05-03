@@ -1,8 +1,19 @@
+export type TimeUnit = 'hours' | 'days' | 'weeks'
+
 export interface Project {
   id: string
   name: string
   description?: string
+  time_unit: TimeUnit
   created_at: string
+}
+
+export function unitShort(unit: TimeUnit): string {
+  return { hours: 'h', days: 'd', weeks: 'sem' }[unit]
+}
+
+export function unitPlural(unit: TimeUnit): string {
+  return { hours: 'horas', days: 'días', weeks: 'semanas' }[unit]
 }
 
 export interface Task {

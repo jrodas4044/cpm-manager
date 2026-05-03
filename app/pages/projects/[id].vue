@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Task, TaskDependency, CpmTask } from '~/types'
+import { unitPlural, type Task, type TaskDependency, type CpmTask, type Project } from '~/types'
 
 const route = useRoute()
 const projectId = route.params.id as string
@@ -7,7 +7,8 @@ const projectId = route.params.id as string
 const { fetchProject } = useProjects()
 const { fetchTasks, fetchDependencies, createTask, updateTask, deleteTask } = useTasks()
 
-const project = ref<{ name: string; description?: string } | null>(null)
+const project = ref<Project | null>(null)
+const timeUnit = computed(() => project.value?.time_unit ?? 'days')
 const rawTasks = ref<Task[]>([])
 const dependencies = ref<TaskDependency[]>([])
 const loading = ref(true)
@@ -114,7 +115,13 @@ onMounted(load)
         <div class="flex items-center gap-3">
           <UButton icon="i-heroicons-arrow-left" variant="ghost" to="/" />
           <div>
-            <h1 class="text-xl font-bold">{{ project?.name }}</h1>
+            <div class="flex items-center gap-2">
+              <h1 class="text-xl font-bold">{{ project?.name }}</h1>
+              <UBadge v-if="project" color="neutral" variant="soft" size="sm">
+                <UIcon name="i-heroicons-clock" class="w-3 h-3 mr-1" />
+                {{ unitPlural(project.time_unit) }}
+              </UBadge>
+            </div>
             <p v-if="project?.description" class="text-sm text-gray-500">{{ project.description }}</p>
           </div>
         </div>
@@ -144,6 +151,7 @@ onMounted(load)
             :tasks="cpmTasks"
             :dependencies="dependencies"
             :total-duration="totalDuration"
+            :time-unit="timeUnit"
             @add="openAddForm"
             @edit="openEditForm"
             @delete="handleDelete"
@@ -151,8 +159,8 @@ onMounted(load)
         </div>
 
         <div class="flex-1 bg-white rounded-lg border overflow-hidden">
-          <CpmGraph v-if="view === 'graph'" :tasks="cpmTasks" :dependencies="dependencies" />
-          <CpmGantt v-else :tasks="cpmTasks" :total-duration="totalDuration" />
+          <CpmGraph v-if="view === 'graph'" :tasks="cpmTasks" :dependencies="dependencies" :time-unit="timeUnit" />
+          <CpmGantt v-else :tasks="cpmTasks" :total-duration="totalDuration" :time-unit="timeUnit" />
         </div>
       </div>
     </template>
@@ -164,6 +172,7 @@ onMounted(load)
       :dependencies="dependencies"
       :editing="editingTask"
       :current-deps="editingDeps"
+      :time-unit="timeUnit"
       @close="showForm = false"
       @saved="handleSaved"
     />
