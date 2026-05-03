@@ -26,6 +26,8 @@ const viewTabs = [
   { label: 'Gantt', value: 'gantt', icon: 'i-heroicons-chart-bar' },
 ]
 
+const showStats = ref(false)
+
 const taskListRef = ref<{ focusSearch: () => void } | null>(null)
 
 async function load() {
@@ -225,22 +227,33 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           </div>
         </div>
 
-        <div class="inline-flex rounded-lg border bg-white p-1 text-sm">
-          <button
-            v-for="tab in viewTabs"
-            :key="tab.value"
-            type="button"
-            :class="[
-              'px-3 py-1 rounded-md flex items-center gap-1 transition-colors',
-              view === tab.value
-                ? 'bg-primary text-white'
-                : 'text-slate-600 hover:bg-slate-100'
-            ]"
-            @click="view = tab.value as 'graph' | 'gantt'"
+        <div class="flex items-center gap-2">
+          <UButton
+            icon="i-heroicons-chart-pie"
+            size="sm"
+            color="neutral"
+            variant="soft"
+            @click="showStats = true"
           >
-            <UIcon :name="tab.icon" class="w-4 h-4" />
-            {{ tab.label }}
-          </button>
+            Análisis
+          </UButton>
+          <div class="inline-flex rounded-lg border bg-white p-1 text-sm">
+            <button
+              v-for="tab in viewTabs"
+              :key="tab.value"
+              type="button"
+              :class="[
+                'px-3 py-1 rounded-md flex items-center gap-1 transition-colors',
+                view === tab.value
+                  ? 'bg-primary text-white'
+                  : 'text-slate-600 hover:bg-slate-100'
+              ]"
+              @click="view = tab.value as 'graph' | 'gantt'"
+            >
+              <UIcon :name="tab.icon" class="w-4 h-4" />
+              {{ tab.label }}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -288,6 +301,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       :time-unit="timeUnit"
       @close="showForm = false"
       @saved="handleSaved"
+    />
+
+    <CpmStatsModal
+      v-model:open="showStats"
+      :cpm="cpmResult"
+      :time-unit="timeUnit"
     />
   </div>
 </template>
