@@ -1,12 +1,27 @@
-import { pertDuration, type Task, type TaskDependency, type CpmTask, type CpmResult } from '~/types'
+import {
+  pertDuration,
+  NEAR_CRITICAL_THRESHOLD,
+  type Task,
+  type TaskDependency,
+  type CpmTask,
+  type CpmResult,
+} from '~/types'
 
 export function useCpm(tasks: Task[], dependencies: TaskDependency[]): CpmResult {
   if (tasks.length === 0) {
-    return { tasks: [], criticalPath: [], totalDuration: 0 }
+    return {
+      tasks: [],
+      criticalPath: [],
+      nearCriticalIds: [],
+      totalDuration: 0,
+      projectVariance: 0,
+      projectStdDev: 0,
+    }
   }
 
   const taskMap = new Map(tasks.map(t => [t.id, t]))
   const durations = new Map(tasks.map(t => [t.id, pertDuration(t)]))
+  const variances = new Map(tasks.map(t => [t.id, ((t.pessimistic_duration - t.optimistic_duration) / 6) ** 2]))
   const predecessors = new Map<string, string[]>(tasks.map(t => [t.id, []]))
   const successors = new Map<string, string[]>(tasks.map(t => [t.id, []]))
 
@@ -15,6 +30,7 @@ export function useCpm(tasks: Task[], dependencies: TaskDependency[]): CpmResult
     successors.get(d.depends_on_id)?.push(d.task_id)
   }
 
+  // Kahn's topological sort
   const inDegree = new Map(tasks.map(t => [t.id, predecessors.get(t.id)!.length]))
   const queue = tasks.filter(t => inDegree.get(t.id) === 0).map(t => t.id)
   const sorted: string[] = []
@@ -29,6 +45,7 @@ export function useCpm(tasks: Task[], dependencies: TaskDependency[]): CpmResult
     }
   }
 
+  // Forward pass
   const es = new Map<string, number>()
   const ef = new Map<string, number>()
   for (const id of sorted) {
@@ -40,6 +57,7 @@ export function useCpm(tasks: Task[], dependencies: TaskDependency[]): CpmResult
 
   const totalDuration = Math.max(...tasks.map(t => ef.get(t.id)!))
 
+  // Backward pass
   const ls = new Map<string, number>()
   const lf = new Map<string, number>()
   for (const id of [...sorted].reverse()) {
@@ -49,23 +67,60 @@ export function useCpm(tasks: Task[], dependencies: TaskDependency[]): CpmResult
     ls.set(id, finish - durations.get(id)!)
   }
 
-  const cpmTasks: CpmTask[] = tasks.map(t => ({
-    ...t,
-    duration: durations.get(t.id)!,
-    es: es.get(t.id)!,
-    ef: ef.get(t.id)!,
-    ls: ls.get(t.id)!,
-    lf: lf.get(t.id)!,
-    slack: ls.get(t.id)! - es.get(t.id)!,
-    isCritical: Math.abs(ls.get(t.id)! - es.get(t.id)!) < 1e-9,
-  }))
+  // Free slack: min(ES of successors) - EF, or 0 if no successors
+  const freeSlack = new Map<string, number>()
+  for (const t of tasks) {
+    const succs = successors.get(t.id)!
+    if (succs.length === 0) {
+      freeSlack.set(t.id, totalDuration - ef.get(t.id)!)
+    } else {
+      const minSuccES = Math.min(...succs.map(s => es.get(s)!))
+      freeSlack.set(t.id, Math.max(0, minSuccES - ef.get(t.id)!))
+    }
+  }
+
+  const cpmTasks: CpmTask[] = tasks.map(t => {
+    const slack = ls.get(t.id)! - es.get(t.id)!
+    const variance = variances.get(t.id)!
+    const isCritical = Math.abs(slack) < 1e-9
+    const isNearCritical = !isCritical && slack <= NEAR_CRITICAL_THRESHOLD
+    return {
+      ...t,
+      duration: durations.get(t.id)!,
+      es: es.get(t.id)!,
+      ef: ef.get(t.id)!,
+      ls: ls.get(t.id)!,
+      lf: lf.get(t.id)!,
+      slack,
+      freeSlack: freeSlack.get(t.id)!,
+      variance,
+      stdDev: Math.sqrt(variance),
+      isCritical,
+      isNearCritical,
+    }
+  })
 
   const criticalPath = cpmTasks
     .filter(t => t.isCritical)
     .sort((a, b) => a.es - b.es)
     .map(t => t.id)
 
-  return { tasks: cpmTasks, criticalPath, totalDuration }
+  const nearCriticalIds = cpmTasks.filter(t => t.isNearCritical).map(t => t.id)
+
+  // Project variance = sum of variances of tasks on the critical path
+  const projectVariance = cpmTasks
+    .filter(t => t.isCritical)
+    .reduce((sum, t) => sum + t.variance, 0)
+  const projectStdDev = Math.sqrt(projectVariance)
+
+  return {
+    tasks: cpmTasks,
+    criticalPath,
+    nearCriticalIds,
+    totalDuration,
+    projectVariance,
+    projectStdDev,
+  }
 }
 
 /**

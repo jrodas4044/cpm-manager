@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { useCpm, detectCycle } from '~/composables/useCpm'
-import type { Task, TaskDependency } from '~/types'
+import { normalCdf, probabilityByTarget, type Task, type TaskDependency } from '~/types'
 
 const task = (id: string, duration: number): Task => ({
   id,
@@ -97,6 +97,80 @@ describe('useCpm', () => {
     expect(ids).toContain('B')
     expect(ids).toContain('D')
     expect(ids).not.toContain('C')
+  })
+})
+
+describe('PERT statistics', () => {
+  it('calcula varianza y desviación estándar por tarea', () => {
+    // O=2, P=8 → variance = ((8-2)/6)^2 = 1, stdDev = 1
+    const result = useCpm([pertTask('A', 2, 5, 8)], [])
+    expect(result.tasks[0].variance).toBeCloseTo(1, 5)
+    expect(result.tasks[0].stdDev).toBeCloseTo(1, 5)
+  })
+
+  it('varianza del proyecto es la suma de varianzas en la ruta crítica', () => {
+    // A(o=1,m=2,p=7) → B(o=4,m=4,p=4)
+    // A: variance = ((7-1)/6)^2 = 1, B: variance = 0. Both critical.
+    // projectVariance = 1
+    const tasks = [pertTask('A', 1, 2, 7), pertTask('B', 4, 4, 4)]
+    const deps = [dep('B', 'A')]
+    const result = useCpm(tasks, deps)
+    expect(result.projectVariance).toBeCloseTo(1, 5)
+    expect(result.projectStdDev).toBeCloseTo(1, 5)
+  })
+
+  it('normalCdf(0) ≈ 0.5 y normalCdf(1.96) ≈ 0.975', () => {
+    expect(normalCdf(0)).toBeCloseTo(0.5, 3)
+    expect(normalCdf(1.96)).toBeCloseTo(0.975, 2)
+    expect(normalCdf(-1.96)).toBeCloseTo(0.025, 2)
+  })
+
+  it('probabilityByTarget devuelve 50% en la media exacta', () => {
+    expect(probabilityByTarget(10, 10, 2)).toBeCloseTo(0.5, 3)
+  })
+})
+
+describe('Free slack', () => {
+  it('tarea final tiene free slack = totalDuration - EF', () => {
+    // A(2) → B(3). B no tiene sucesores: freeSlack = 5 - 5 = 0 (también es crítica)
+    const tasks = [task('A', 2), task('B', 3)]
+    const deps = [dep('B', 'A')]
+    const result = useCpm(tasks, deps)
+    const b = result.tasks.find(t => t.id === 'B')!
+    expect(b.freeSlack).toBe(0)
+  })
+
+  it('free slack distinto de total slack en rutas paralelas', () => {
+    // A(2)→C, B(4)→C. A tiene total slack=2 pero free slack también=2 (puede retrasarse 2 sin afectar a C)
+    const tasks = [task('A', 2), task('B', 4), task('C', 5)]
+    const deps = [dep('C', 'A'), dep('C', 'B')]
+    const result = useCpm(tasks, deps)
+    const a = result.tasks.find(t => t.id === 'A')!
+    expect(a.slack).toBe(2)
+    expect(a.freeSlack).toBe(2)
+  })
+})
+
+describe('Near-critical tasks', () => {
+  it('marca como casi-crítica una tarea con holgura ≤ 2', () => {
+    // A(2)→C(5), B(4)→C(5): A tiene slack=2, debe ser near-critical
+    const tasks = [task('A', 2), task('B', 4), task('C', 5)]
+    const deps = [dep('C', 'A'), dep('C', 'B')]
+    const result = useCpm(tasks, deps)
+    const a = result.tasks.find(t => t.id === 'A')!
+    expect(a.isCritical).toBe(false)
+    expect(a.isNearCritical).toBe(true)
+    expect(result.nearCriticalIds).toContain('A')
+  })
+
+  it('no marca como casi-crítica una tarea con holgura > 2', () => {
+    // A(1)→C(10), B(4)→C(10): A tiene slack=3
+    const tasks = [task('A', 1), task('B', 4), task('C', 10)]
+    const deps = [dep('C', 'A'), dep('C', 'B')]
+    const result = useCpm(tasks, deps)
+    const a = result.tasks.find(t => t.id === 'A')!
+    expect(a.slack).toBe(3)
+    expect(a.isNearCritical).toBe(false)
   })
 })
 

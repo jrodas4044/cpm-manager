@@ -47,14 +47,48 @@ export interface CpmTask extends Task {
   ef: number
   ls: number
   lf: number
-  slack: number
+  slack: number          // total slack (LS - ES)
+  freeSlack: number      // free slack (min(ES of successors) - EF)
+  variance: number       // PERT variance ((P - O) / 6)^2
+  stdDev: number         // sqrt(variance)
   isCritical: boolean
+  isNearCritical: boolean
 }
 
 export interface CpmResult {
   tasks: CpmTask[]
   criticalPath: string[]
+  nearCriticalIds: string[]
   totalDuration: number
+  projectVariance: number  // sum of variances on critical path
+  projectStdDev: number    // sqrt(projectVariance)
+}
+
+export const NEAR_CRITICAL_THRESHOLD = 2
+
+/**
+ * Standard normal cumulative distribution function via Abramowitz-Stegun approximation.
+ * Returns P(Z ≤ z) where Z ~ N(0,1).
+ */
+export function normalCdf(z: number): number {
+  const sign = z < 0 ? -1 : 1
+  const x = Math.abs(z) / Math.sqrt(2)
+  const t = 1 / (1 + 0.3275911 * x)
+  const y =
+    1 -
+    (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) *
+      t *
+      Math.exp(-x * x)
+  return 0.5 * (1 + sign * y)
+}
+
+/**
+ * Probability that the project finishes by `targetDuration`, given mean and stdDev.
+ * Uses normal approximation per central limit theorem.
+ */
+export function probabilityByTarget(targetDuration: number, mean: number, stdDev: number): number {
+  if (stdDev <= 0) return targetDuration >= mean ? 1 : 0
+  return normalCdf((targetDuration - mean) / stdDev)
 }
 
 export function offsetToDate(startDate: string | undefined, offset: number, unit: TimeUnit): Date | null {
