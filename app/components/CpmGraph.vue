@@ -93,13 +93,13 @@ const nodes = computed<Node[]>(() => {
     return {
       id: task.id,
       type: 'cpmNode',
-      position: { x: (lvl + 1) * 290, y: idx * 230 },
+      position: { x: (lvl + 1) * 340, y: idx * 280 },
       data: { task, unit: unit.value },
     }
   })
 
   const totalRows = Math.max(...Array.from(byLevel.values()).map(arr => arr.length), 1)
-  const centerY = ((totalRows - 1) * 230) / 2 + 80
+  const centerY = ((totalRows - 1) * 280) / 2 + 100
 
   const startNode: Node = {
     id: START_ID,
@@ -113,7 +113,7 @@ const nodes = computed<Node[]>(() => {
   const endNode: Node = {
     id: END_ID,
     type: 'cpmEndpoint',
-    position: { x: (maxLevel + 2) * 290, y: centerY },
+    position: { x: (maxLevel + 2) * 340, y: centerY },
     data: { kind: 'end' },
     draggable: false,
     selectable: false,
@@ -186,6 +186,10 @@ const showDictionary = ref(false)
       :edges="edges"
       :node-types="nodeTypes"
       :fit-view-on-init="true"
+      :fit-view-options="{ padding: 0.25, maxZoom: 1, minZoom: 0.4 }"
+      :min-zoom="0.2"
+      :max-zoom="1.5"
+      :default-viewport="{ x: 0, y: 0, zoom: 0.9 }"
       class="w-full h-full"
       @node-click="onNodeClick"
     />
