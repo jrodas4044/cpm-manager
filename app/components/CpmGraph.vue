@@ -173,22 +173,46 @@ const edges = computed<Edge[]>(() => {
       class="w-full h-full"
     />
 
-    <div v-if="tasks.length > 0" class="absolute bottom-3 left-3 bg-white rounded border p-2 text-xs space-y-1 shadow z-10">
-      <div class="flex items-center gap-2">
-        <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block" />
-        <span>Inicio</span>
+    <div v-if="tasks.length > 0" class="absolute bottom-3 left-3 bg-white rounded-lg border shadow-lg z-10 text-xs max-w-xs">
+      <div class="px-3 py-2 border-b bg-gray-50 rounded-t-lg font-semibold text-gray-700">
+        Leyenda
       </div>
-      <div class="flex items-center gap-2">
-        <span class="w-3 h-3 rounded-full bg-slate-700 inline-block" />
-        <span>Fin</span>
+
+      <div class="px-3 py-2 space-y-1 border-b">
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block" />
+          <span>Inicio del proyecto</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-slate-700 inline-block" />
+          <span>Fin del proyecto</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-0.5 bg-red-500 inline-block" />
+          <span>Ruta crítica (holgura = 0)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-0.5 bg-gray-400 inline-block" />
+          <span>Ruta con holgura</span>
+        </div>
       </div>
-      <div class="flex items-center gap-2">
-        <span class="w-3 h-0.5 bg-red-500 inline-block" />
-        <span>Ruta crítica</span>
-      </div>
-      <div class="flex items-center gap-2">
-        <span class="w-3 h-0.5 bg-gray-400 inline-block" />
-        <span>Ruta no crítica</span>
+
+      <div class="px-3 py-2 space-y-1">
+        <div class="font-medium text-gray-700 mb-1">Significado de cada nodo</div>
+        <div class="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-gray-600">
+          <span class="font-mono font-semibold text-gray-500">PERT</span>
+          <span>Estimaciones (Optimista / Más probable / Pesimista)</span>
+          <span class="font-mono font-semibold text-gray-500">ES</span>
+          <span>Early Start — inicio más temprano posible</span>
+          <span class="font-mono font-semibold text-gray-500">EF</span>
+          <span>Early Finish — fin más temprano (ES + duración)</span>
+          <span class="font-mono font-semibold text-gray-500">LS</span>
+          <span>Late Start — último inicio sin retrasar el proyecto</span>
+          <span class="font-mono font-semibold text-gray-500">LF</span>
+          <span>Late Finish — último fin sin retrasar el proyecto</span>
+          <span class="font-mono font-semibold text-gray-500">Holgura</span>
+          <span>Días que la tarea puede retrasarse (LS − ES)</span>
+        </div>
       </div>
     </div>
   </div>
