@@ -3,13 +3,20 @@ import { VueFlow } from '@vue-flow/core'
 import type { Node, Edge } from '@vue-flow/core'
 import type { CpmTask, TaskDependency } from '~/types'
 import CpmNode from './CpmNode.vue'
+import CpmEndpointNode from './CpmEndpointNode.vue'
 
 const props = defineProps<{
   tasks: CpmTask[]
   dependencies: TaskDependency[]
 }>()
 
-const nodeTypes = { cpmNode: markRaw(CpmNode) }
+const nodeTypes = {
+  cpmNode: markRaw(CpmNode),
+  cpmEndpoint: markRaw(CpmEndpointNode),
+}
+
+const START_ID = '__cpm_start__'
+const END_ID = '__cpm_end__'
 
 function computeLevels(tasks: CpmTask[], deps: TaskDependency[]): Map<string, number> {
   const predecessors = new Map<string, string[]>(tasks.map(t => [t.id, []]))
@@ -35,6 +42,16 @@ function computeLevels(tasks: CpmTask[], deps: TaskDependency[]): Map<string, nu
   return levels
 }
 
+const rootTasks = computed(() => {
+  const hasPredecessor = new Set(props.dependencies.map(d => d.task_id))
+  return props.tasks.filter(t => !hasPredecessor.has(t.id))
+})
+
+const leafTasks = computed(() => {
+  const hasSuccessor = new Set(props.dependencies.map(d => d.depends_on_id))
+  return props.tasks.filter(t => !hasSuccessor.has(t.id))
+})
+
 const criticalEdges = computed(() => {
   const criticalIds = new Set(props.tasks.filter(t => t.isCritical).map(t => t.id))
   return new Set(
@@ -54,21 +71,49 @@ const nodes = computed<Node[]>(() => {
     byLevel.get(lvl)!.push(id)
   }
 
-  return props.tasks.map(task => {
+  const maxLevel = Math.max(...Array.from(levels.values()), 0)
+  const taskNodes: Node[] = props.tasks.map(task => {
     const lvl = levels.get(task.id) ?? 0
     const levelNodes = byLevel.get(lvl)!
     const idx = levelNodes.indexOf(task.id)
     return {
       id: task.id,
       type: 'cpmNode',
-      position: { x: lvl * 240, y: idx * 160 },
+      position: { x: (lvl + 1) * 260, y: idx * 170 },
       data: { task },
     }
   })
+
+  const totalRows = Math.max(...Array.from(byLevel.values()).map(arr => arr.length), 1)
+  const centerY = ((totalRows - 1) * 170) / 2 + 30
+
+  const startNode: Node = {
+    id: START_ID,
+    type: 'cpmEndpoint',
+    position: { x: 0, y: centerY },
+    data: { kind: 'start' },
+    draggable: false,
+    selectable: false,
+  }
+
+  const endNode: Node = {
+    id: END_ID,
+    type: 'cpmEndpoint',
+    position: { x: (maxLevel + 2) * 260, y: centerY },
+    data: { kind: 'end' },
+    draggable: false,
+    selectable: false,
+  }
+
+  return [startNode, ...taskNodes, endNode]
 })
 
-const edges = computed<Edge[]>(() =>
-  props.dependencies.map(d => ({
+const edges = computed<Edge[]>(() => {
+  if (props.tasks.length === 0) return []
+
+  const criticalIds = new Set(props.tasks.filter(t => t.isCritical).map(t => t.id))
+
+  const taskEdges: Edge[] = props.dependencies.map(d => ({
     id: d.id,
     source: d.depends_on_id,
     target: d.task_id,
@@ -80,7 +125,37 @@ const edges = computed<Edge[]>(() =>
       ? { type: 'arrowclosed', color: '#ef4444' }
       : { type: 'arrowclosed', color: '#94a3b8' },
   }))
-)
+
+  const startEdges: Edge[] = rootTasks.value.map(t => {
+    const isCritical = criticalIds.has(t.id)
+    return {
+      id: `${START_ID}->${t.id}`,
+      source: START_ID,
+      target: t.id,
+      animated: isCritical,
+      style: isCritical
+        ? { stroke: '#ef4444', strokeWidth: 2 }
+        : { stroke: '#94a3b8', strokeWidth: 1.5 },
+      markerEnd: { type: 'arrowclosed', color: isCritical ? '#ef4444' : '#94a3b8' },
+    }
+  })
+
+  const endEdges: Edge[] = leafTasks.value.map(t => {
+    const isCritical = criticalIds.has(t.id)
+    return {
+      id: `${t.id}->${END_ID}`,
+      source: t.id,
+      target: END_ID,
+      animated: isCritical,
+      style: isCritical
+        ? { stroke: '#ef4444', strokeWidth: 2 }
+        : { stroke: '#94a3b8', strokeWidth: 1.5 },
+      markerEnd: { type: 'arrowclosed', color: isCritical ? '#ef4444' : '#94a3b8' },
+    }
+  })
+
+  return [...startEdges, ...taskEdges, ...endEdges]
+})
 </script>
 
 <template>
@@ -99,6 +174,14 @@ const edges = computed<Edge[]>(() =>
     />
 
     <div v-if="tasks.length > 0" class="absolute bottom-3 left-3 bg-white rounded border p-2 text-xs space-y-1 shadow z-10">
+      <div class="flex items-center gap-2">
+        <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block" />
+        <span>Inicio</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="w-3 h-3 rounded-full bg-slate-700 inline-block" />
+        <span>Fin</span>
+      </div>
       <div class="flex items-center gap-2">
         <span class="w-3 h-0.5 bg-red-500 inline-block" />
         <span>Ruta crítica</span>
