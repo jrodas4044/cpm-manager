@@ -87,6 +87,32 @@ const criticalEdges = computed(() => {
   )
 })
 
+const nearCriticalEdges = computed(() => {
+  const nearCriticalOrCritical = new Set(props.tasks.filter(t => t.isCritical || t.isNearCritical).map(t => t.id))
+  const justCritical = new Set(props.tasks.filter(t => t.isCritical).map(t => t.id))
+  return new Set(
+    props.dependencies
+      .filter(d =>
+        nearCriticalOrCritical.has(d.task_id) &&
+        nearCriticalOrCritical.has(d.depends_on_id) &&
+        !(justCritical.has(d.task_id) && justCritical.has(d.depends_on_id))
+      )
+      .map(d => d.id)
+  )
+})
+
+function edgeStyle(isCritical: boolean, isNear: boolean) {
+  if (isCritical) return { stroke: '#ef4444', strokeWidth: 2 }
+  if (isNear) return { stroke: '#f59e0b', strokeWidth: 2, strokeDasharray: '6 3' }
+  return { stroke: '#94a3b8', strokeWidth: 1.5 }
+}
+
+function edgeColor(isCritical: boolean, isNear: boolean): string {
+  if (isCritical) return '#ef4444'
+  if (isNear) return '#f59e0b'
+  return '#94a3b8'
+}
+
 const nodes = computed<Node[]>(() => {
   if (props.tasks.length === 0) return []
   const levels = computeLevels(props.tasks, props.dependencies)
@@ -138,45 +164,44 @@ const edges = computed<Edge[]>(() => {
   if (props.tasks.length === 0) return []
 
   const criticalIds = new Set(props.tasks.filter(t => t.isCritical).map(t => t.id))
+  const nearCriticalIds = new Set(props.tasks.filter(t => t.isNearCritical).map(t => t.id))
 
-  const taskEdges: Edge[] = props.dependencies.map(d => ({
-    id: d.id,
-    source: d.depends_on_id,
-    target: d.task_id,
-    animated: criticalEdges.value.has(d.id),
-    style: criticalEdges.value.has(d.id)
-      ? { stroke: '#ef4444', strokeWidth: 2 }
-      : { stroke: '#94a3b8', strokeWidth: 1.5 },
-    markerEnd: criticalEdges.value.has(d.id)
-      ? { type: 'arrowclosed', color: '#ef4444' }
-      : { type: 'arrowclosed', color: '#94a3b8' },
-  }))
+  const taskEdges: Edge[] = props.dependencies.map(d => {
+    const isCrit = criticalEdges.value.has(d.id)
+    const isNear = nearCriticalEdges.value.has(d.id)
+    return {
+      id: d.id,
+      source: d.depends_on_id,
+      target: d.task_id,
+      animated: isCrit,
+      style: edgeStyle(isCrit, isNear),
+      markerEnd: { type: 'arrowclosed', color: edgeColor(isCrit, isNear) },
+    }
+  })
 
   const startEdges: Edge[] = rootTasks.value.map(t => {
-    const isCritical = criticalIds.has(t.id)
+    const isCrit = criticalIds.has(t.id)
+    const isNear = !isCrit && nearCriticalIds.has(t.id)
     return {
       id: `${START_ID}->${t.id}`,
       source: START_ID,
       target: t.id,
-      animated: isCritical,
-      style: isCritical
-        ? { stroke: '#ef4444', strokeWidth: 2 }
-        : { stroke: '#94a3b8', strokeWidth: 1.5 },
-      markerEnd: { type: 'arrowclosed', color: isCritical ? '#ef4444' : '#94a3b8' },
+      animated: isCrit,
+      style: edgeStyle(isCrit, isNear),
+      markerEnd: { type: 'arrowclosed', color: edgeColor(isCrit, isNear) },
     }
   })
 
   const endEdges: Edge[] = leafTasks.value.map(t => {
-    const isCritical = criticalIds.has(t.id)
+    const isCrit = criticalIds.has(t.id)
+    const isNear = !isCrit && nearCriticalIds.has(t.id)
     return {
       id: `${t.id}->${END_ID}`,
       source: t.id,
       target: END_ID,
-      animated: isCritical,
-      style: isCritical
-        ? { stroke: '#ef4444', strokeWidth: 2 }
-        : { stroke: '#94a3b8', strokeWidth: 1.5 },
-      markerEnd: { type: 'arrowclosed', color: isCritical ? '#ef4444' : '#94a3b8' },
+      animated: isCrit,
+      style: edgeStyle(isCrit, isNear),
+      markerEnd: { type: 'arrowclosed', color: edgeColor(isCrit, isNear) },
     }
   })
 
@@ -257,6 +282,11 @@ const legendOpen = ref(true)
       <div class="flex items-center gap-1.5" title="Ruta crítica (holgura = 0)">
         <span class="w-4 h-0.5 bg-rose-500 flex-shrink-0" />
         <span>Crítica</span>
+      </div>
+      <span class="w-px h-3 bg-slate-200" />
+      <div class="flex items-center gap-1.5" title="Casi crítica (holgura ≤ 2)">
+        <span class="w-4 h-0.5 bg-amber-500 flex-shrink-0" style="background-image: repeating-linear-gradient(to right, #f59e0b 0 4px, transparent 4px 7px);" />
+        <span>Casi crítica</span>
       </div>
       <span class="w-px h-3 bg-slate-200" />
       <div class="flex items-center gap-1.5" title="Ruta con holgura">
