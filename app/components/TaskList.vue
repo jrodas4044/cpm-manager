@@ -145,10 +145,12 @@ function fmt(n: number): string {
           'group relative rounded-lg bg-white overflow-hidden transition-all',
           task.isCritical
             ? 'ring-1 ring-rose-200 hover:ring-rose-300'
-            : 'ring-1 ring-slate-200 hover:ring-slate-300 hover:shadow-sm'
+            : task.isNearCritical
+              ? 'ring-1 ring-amber-200 hover:ring-amber-300'
+              : 'ring-1 ring-slate-200 hover:ring-slate-300 hover:shadow-sm'
         ]"
       >
-        <div :class="['absolute left-0 top-0 bottom-0 w-0.5', task.isCritical ? 'bg-rose-500' : statusConfig[task.status].stripe]" />
+        <div :class="['absolute left-0 top-0 bottom-0 w-0.5', task.isCritical ? 'bg-rose-500' : task.isNearCritical ? 'bg-amber-500' : statusConfig[task.status].stripe]" />
 
         <button
           type="button"
@@ -171,10 +173,10 @@ function fmt(n: number): string {
             :class="[
               'inline-flex items-center font-mono text-[10px] font-bold tabular-nums px-1 rounded flex-shrink-0',
               task.isCritical ? 'bg-rose-100 text-rose-700'
-                : task.slack <= 1 ? 'bg-amber-100 text-amber-700'
+                : task.isNearCritical ? 'bg-amber-100 text-amber-700'
                 : 'bg-emerald-100 text-emerald-700'
             ]"
-            :title="`Holgura: ${fmt(task.slack)}${u}`"
+            :title="`Holgura total: ${fmt(task.slack)}${u} · Holgura libre: ${fmt(task.freeSlack)}${u}`"
           >
             {{ fmt(task.slack) }}{{ u }}
           </span>
@@ -232,6 +234,17 @@ function fmt(n: number): string {
               <span class="text-slate-300 mx-0.5">→</span>
               {{ formatRealDate(offsetToDate(startDate, task.ef, timeUnit), timeUnit) }}
             </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 text-[10px]">
+            <div class="px-1.5 py-1 rounded bg-slate-50 ring-1 ring-slate-100" title="Holgura libre: cuánto puede retrasarse sin afectar a las tareas siguientes">
+              <div class="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">Holg. libre</div>
+              <div class="font-mono font-bold text-slate-700 tabular-nums">{{ fmt(task.freeSlack) }}{{ u }}</div>
+            </div>
+            <div v-if="task.stdDev > 0" class="px-1.5 py-1 rounded bg-slate-50 ring-1 ring-slate-100" title="Desviación estándar PERT (incertidumbre)">
+              <div class="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">σ PERT</div>
+              <div class="font-mono font-bold text-slate-700 tabular-nums">±{{ task.stdDev.toFixed(2) }}{{ u }}</div>
+            </div>
           </div>
 
           <div v-if="predecessorNames(task.id).length > 0" class="flex items-start gap-1 text-[10px]">
