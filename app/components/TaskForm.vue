@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import type { Task } from '~/types'
+import { pertDuration, type Task, type TaskDependency } from '~/types'
+import { detectCycle } from '~/composables/useCpm'
 
 const props = defineProps<{
   open: boolean
   projectId: string
   tasks: Task[]
+  dependencies: TaskDependency[]
   editing?: Task
   currentDeps?: string[]
 }>()
@@ -16,25 +18,34 @@ const emit = defineEmits<{
 
 const form = reactive({
   name: '',
-  duration: 1,
+  optimistic_duration: 1,
+  most_likely_duration: 1,
+  pessimistic_duration: 1,
   assignee: '',
   start_date: '',
   status: 'pending' as Task['status'],
   deps: [] as string[],
 })
 
+const cycleError = ref<string | null>(null)
+
 watch(() => props.open, (val) => {
+  cycleError.value = null
   if (val) {
     if (props.editing) {
       form.name = props.editing.name
-      form.duration = props.editing.duration
+      form.optimistic_duration = props.editing.optimistic_duration
+      form.most_likely_duration = props.editing.most_likely_duration
+      form.pessimistic_duration = props.editing.pessimistic_duration
       form.assignee = props.editing.assignee ?? ''
       form.start_date = props.editing.start_date ?? ''
       form.status = props.editing.status
       form.deps = props.currentDeps ?? []
     } else {
       form.name = ''
-      form.duration = 1
+      form.optimistic_duration = 1
+      form.most_likely_duration = 1
+      form.pessimistic_duration = 1
       form.assignee = ''
       form.start_date = ''
       form.status = 'pending'
@@ -42,6 +53,8 @@ watch(() => props.open, (val) => {
     }
   }
 })
+
+watch(() => form.deps, () => { cycleError.value = null })
 
 const statusOptions = [
   { label: 'Pendiente', value: 'pending' },
@@ -53,11 +66,35 @@ const availablePredecessors = computed(() =>
   props.tasks.filter(t => t.id !== props.editing?.id)
 )
 
+const pertEstimate = computed(() => pertDuration({
+  optimistic_duration: form.optimistic_duration,
+  most_likely_duration: form.most_likely_duration,
+  pessimistic_duration: form.pessimistic_duration,
+}))
+
+const durationsValid = computed(() =>
+  form.optimistic_duration > 0 &&
+  form.most_likely_duration > 0 &&
+  form.pessimistic_duration > 0 &&
+  form.optimistic_duration <= form.most_likely_duration &&
+  form.most_likely_duration <= form.pessimistic_duration
+)
+
 function submit() {
-  if (!form.name.trim() || form.duration < 1) return
+  if (!form.name.trim() || !durationsValid.value) return
+
+  if (props.editing) {
+    if (detectCycle(props.editing.id, form.deps, props.dependencies)) {
+      cycleError.value = 'Esa selección crea un ciclo de dependencias.'
+      return
+    }
+  }
+
   const taskData = {
     name: form.name.trim(),
-    duration: form.duration,
+    optimistic_duration: form.optimistic_duration,
+    most_likely_duration: form.most_likely_duration,
+    pessimistic_duration: form.pessimistic_duration,
     assignee: form.assignee.trim() || undefined,
     start_date: form.start_date || undefined,
     status: form.status,
@@ -67,16 +104,35 @@ function submit() {
 </script>
 
 <template>
-  <UModal :open="open" title="Tarea" @update:open="$emit('close')">
+  <UModal :open="open" :title="editing ? 'Editar tarea' : 'Nueva tarea'" @update:open="$emit('close')">
     <template #body>
       <form class="space-y-4" @submit.prevent="submit">
         <UFormField label="Nombre" required>
           <UInput v-model="form.name" placeholder="Ej: Cimentación" autofocus />
         </UFormField>
 
-        <UFormField label="Duración (días)" required>
-          <UInput v-model.number="form.duration" type="number" :min="1" />
-        </UFormField>
+        <div>
+          <p class="text-sm font-medium text-gray-700 mb-2">Estimaciones PERT (días) <span class="text-red-500">*</span></p>
+          <div class="grid grid-cols-3 gap-3">
+            <UFormField label="Optimista">
+              <UInput v-model.number="form.optimistic_duration" type="number" :min="1" />
+            </UFormField>
+            <UFormField label="Más probable">
+              <UInput v-model.number="form.most_likely_duration" type="number" :min="1" />
+            </UFormField>
+            <UFormField label="Pesimista">
+              <UInput v-model.number="form.pessimistic_duration" type="number" :min="1" />
+            </UFormField>
+          </div>
+          <p class="mt-1 text-xs" :class="durationsValid ? 'text-gray-500' : 'text-red-500'">
+            <template v-if="durationsValid">
+              Estimación esperada: <strong>{{ pertEstimate.toFixed(2) }} días</strong> (fórmula: (O + 4M + P) / 6)
+            </template>
+            <template v-else>
+              Debe cumplirse: optimista ≤ más probable ≤ pesimista, y todos &gt; 0.
+            </template>
+          </p>
+        </div>
 
         <UFormField label="Responsable">
           <UInput v-model="form.assignee" placeholder="Nombre del responsable" />
@@ -103,14 +159,16 @@ function submit() {
                 v-model="form.deps"
                 class="rounded"
               />
-              <span class="text-sm">{{ t.name }} ({{ t.duration }}d)</span>
+              <span class="text-sm">{{ t.name }}</span>
             </label>
           </div>
         </UFormField>
 
+        <UAlert v-if="cycleError" color="red" :description="cycleError" />
+
         <div class="flex gap-3 justify-end pt-2">
           <UButton variant="ghost" type="button" @click="$emit('close')">Cancelar</UButton>
-          <UButton type="submit" :disabled="!form.name.trim() || form.duration < 1">
+          <UButton type="submit" :disabled="!form.name.trim() || !durationsValid">
             {{ editing ? 'Guardar cambios' : 'Crear tarea' }}
           </UButton>
         </div>

@@ -62,12 +62,16 @@ function predecessorNames(taskId: string): string {
               <span class="font-medium truncate">{{ task.name }}</span>
             </div>
             <div class="mt-1 text-gray-500 space-y-0.5 pl-4">
-              <div>Duración: <strong>{{ task.duration }}d</strong></div>
+              <div>
+                PERT (O/M/P):
+                <strong>{{ task.optimistic_duration }}/{{ task.most_likely_duration }}/{{ task.pessimistic_duration }}</strong>
+              </div>
+              <div>Duración esperada: <strong>{{ task.duration.toFixed(2) }}d</strong></div>
               <div v-if="task.assignee">Responsable: {{ task.assignee }}</div>
               <div>
                 Holgura:
                 <strong :class="task.isCritical ? 'text-red-600' : 'text-gray-600'">
-                  {{ task.slack }}d
+                  {{ task.slack.toFixed(2) }}d
                 </strong>
               </div>
               <div v-if="predecessorNames(task.id)">
@@ -91,7 +95,7 @@ function predecessorNames(taskId: string): string {
     <div v-if="tasks.length > 0" class="mt-3 pt-3 border-t text-sm">
       <div class="flex justify-between text-gray-600">
         <span>Duración total:</span>
-        <strong>{{ totalDuration }} días</strong>
+        <strong>{{ totalDuration.toFixed(2) }} días</strong>
       </div>
       <div class="flex justify-between text-red-600 mt-1">
         <span>Tareas críticas:</span>

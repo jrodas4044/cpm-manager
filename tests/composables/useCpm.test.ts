@@ -1,14 +1,33 @@
 import { describe, it, expect } from 'vitest'
-import { useCpm } from '~/composables/useCpm'
+import { useCpm, detectCycle } from '~/composables/useCpm'
 import type { Task, TaskDependency } from '~/types'
 
 const task = (id: string, duration: number): Task => ({
-  id, project_id: 'p1', name: id, duration,
-  status: 'pending', created_at: '',
+  id,
+  project_id: 'p1',
+  name: id,
+  optimistic_duration: duration,
+  most_likely_duration: duration,
+  pessimistic_duration: duration,
+  status: 'pending',
+  created_at: '',
+})
+
+const pertTask = (id: string, o: number, m: number, p: number): Task => ({
+  id,
+  project_id: 'p1',
+  name: id,
+  optimistic_duration: o,
+  most_likely_duration: m,
+  pessimistic_duration: p,
+  status: 'pending',
+  created_at: '',
 })
 
 const dep = (taskId: string, dependsOnId: string): TaskDependency => ({
-  id: `${dependsOnId}->${taskId}`, task_id: taskId, depends_on_id: dependsOnId,
+  id: `${dependsOnId}->${taskId}`,
+  task_id: taskId,
+  depends_on_id: dependsOnId,
 })
 
 describe('useCpm', () => {
@@ -24,12 +43,18 @@ describe('useCpm', () => {
     const a = result.tasks[0]
     expect(a.es).toBe(0)
     expect(a.ef).toBe(5)
-    expect(a.ls).toBe(0)
-    expect(a.lf).toBe(5)
+    expect(a.duration).toBe(5)
     expect(a.slack).toBe(0)
     expect(a.isCritical).toBe(true)
     expect(result.totalDuration).toBe(5)
     expect(result.criticalPath).toEqual(['A'])
+  })
+
+  it('PERT: aplica fórmula (O + 4M + P) / 6', () => {
+    // O=2, M=5, P=8 → (2 + 20 + 8) / 6 = 5
+    const result = useCpm([pertTask('A', 2, 5, 8)], [])
+    expect(result.tasks[0].duration).toBe(5)
+    expect(result.totalDuration).toBe(5)
   })
 
   it('tareas secuenciales A(3) → B(4): duración total 7, ambas críticas', () => {
@@ -70,5 +95,28 @@ describe('useCpm', () => {
     expect(ids).toContain('B')
     expect(ids).toContain('D')
     expect(ids).not.toContain('C')
+  })
+})
+
+describe('detectCycle', () => {
+  it('retorna true si la tarea se referencia a sí misma', () => {
+    expect(detectCycle('A', ['A'], [])).toBe(true)
+  })
+
+  it('retorna false sin dependencias', () => {
+    expect(detectCycle('A', ['B'], [])).toBe(false)
+  })
+
+  it('retorna true si predecesora candidata depende transitivamente de la tarea', () => {
+    // A → B → C. Si C agrega A como predecesora → ciclo (A → B → C → A)
+    const deps = [dep('B', 'A'), dep('C', 'B')]
+    expect(detectCycle('C', ['A'], deps)).toBe(false) // A no depende de C, OK
+    expect(detectCycle('A', ['C'], deps)).toBe(true)  // C depende de A → ciclo
+  })
+
+  it('retorna true si predecesora candidata depende directamente de la tarea', () => {
+    // A → B. Si A agrega B como predecesora → ciclo
+    const deps = [dep('B', 'A')]
+    expect(detectCycle('A', ['B'], deps)).toBe(true)
   })
 })

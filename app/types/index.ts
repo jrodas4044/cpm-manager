@@ -9,11 +9,17 @@ export interface Task {
   id: string
   project_id: string
   name: string
-  duration: number
+  optimistic_duration: number
+  most_likely_duration: number
+  pessimistic_duration: number
   assignee?: string
   start_date?: string
   status: 'pending' | 'in_progress' | 'completed'
   created_at: string
+}
+
+export function pertDuration(task: Pick<Task, 'optimistic_duration' | 'most_likely_duration' | 'pessimistic_duration'>): number {
+  return (task.optimistic_duration + 4 * task.most_likely_duration + task.pessimistic_duration) / 6
 }
 
 export interface TaskDependency {
@@ -23,6 +29,7 @@ export interface TaskDependency {
 }
 
 export interface CpmTask extends Task {
+  duration: number
   es: number
   ef: number
   ls: number

@@ -17,6 +17,12 @@ const cpmResult = computed(() => useCpm(rawTasks.value, dependencies.value))
 const cpmTasks = computed(() => cpmResult.value.tasks)
 const totalDuration = computed(() => cpmResult.value.totalDuration)
 
+const view = ref<'graph' | 'gantt'>('graph')
+const viewTabs = [
+  { label: 'Grafo CPM', value: 'graph', icon: 'i-heroicons-share' },
+  { label: 'Gantt', value: 'gantt', icon: 'i-heroicons-chart-bar' },
+]
+
 async function load() {
   try {
     const [proj, tasks, deps] = await Promise.all([
@@ -58,7 +64,9 @@ async function handleSaved(taskData: Task, deps: string[]) {
     if (editingTask.value) {
       const updated = await updateTask(editingTask.value.id, {
         name: taskData.name,
-        duration: taskData.duration,
+        optimistic_duration: taskData.optimistic_duration,
+        most_likely_duration: taskData.most_likely_duration,
+        pessimistic_duration: taskData.pessimistic_duration,
         assignee: taskData.assignee,
         start_date: taskData.start_date,
         status: taskData.status,
@@ -68,7 +76,9 @@ async function handleSaved(taskData: Task, deps: string[]) {
       const created = await createTask({
         project_id: projectId,
         name: taskData.name,
-        duration: taskData.duration,
+        optimistic_duration: taskData.optimistic_duration,
+        most_likely_duration: taskData.most_likely_duration,
+        pessimistic_duration: taskData.pessimistic_duration,
         assignee: taskData.assignee,
         start_date: taskData.start_date,
         status: taskData.status,
@@ -100,11 +110,31 @@ onMounted(load)
     <UAlert v-else-if="error" color="red" :description="error" />
 
     <template v-else>
-      <div class="flex items-center gap-3 mb-4">
-        <UButton icon="i-heroicons-arrow-left" variant="ghost" to="/" />
-        <div>
-          <h1 class="text-xl font-bold">{{ project?.name }}</h1>
-          <p v-if="project?.description" class="text-sm text-gray-500">{{ project.description }}</p>
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+          <UButton icon="i-heroicons-arrow-left" variant="ghost" to="/" />
+          <div>
+            <h1 class="text-xl font-bold">{{ project?.name }}</h1>
+            <p v-if="project?.description" class="text-sm text-gray-500">{{ project.description }}</p>
+          </div>
+        </div>
+
+        <div class="inline-flex rounded-lg border bg-white p-1 text-sm">
+          <button
+            v-for="tab in viewTabs"
+            :key="tab.value"
+            type="button"
+            :class="[
+              'px-3 py-1 rounded-md flex items-center gap-1 transition-colors',
+              view === tab.value
+                ? 'bg-primary text-white'
+                : 'text-gray-600 hover:bg-gray-100'
+            ]"
+            @click="view = tab.value as 'graph' | 'gantt'"
+          >
+            <UIcon :name="tab.icon" class="w-4 h-4" />
+            {{ tab.label }}
+          </button>
         </div>
       </div>
 
@@ -121,7 +151,8 @@ onMounted(load)
         </div>
 
         <div class="flex-1 bg-white rounded-lg border overflow-hidden">
-          <CpmGraph :tasks="cpmTasks" :dependencies="dependencies" />
+          <CpmGraph v-if="view === 'graph'" :tasks="cpmTasks" :dependencies="dependencies" />
+          <CpmGantt v-else :tasks="cpmTasks" :total-duration="totalDuration" />
         </div>
       </div>
     </template>
@@ -130,6 +161,7 @@ onMounted(load)
       :open="showForm"
       :project-id="projectId"
       :tasks="rawTasks"
+      :dependencies="dependencies"
       :editing="editingTask"
       :current-deps="editingDeps"
       @close="showForm = false"

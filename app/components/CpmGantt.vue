@@ -1,0 +1,126 @@
+<script setup lang="ts">
+import type { CpmTask } from '~/types'
+
+const props = defineProps<{
+  tasks: CpmTask[]
+  totalDuration: number
+}>()
+
+const PX_PER_DAY = 40
+const ROW_HEIGHT = 36
+const LABEL_WIDTH = 180
+
+const sortedTasks = computed(() =>
+  [...props.tasks].sort((a, b) => a.es - b.es || a.name.localeCompare(b.name))
+)
+
+const totalDays = computed(() => Math.max(1, Math.ceil(props.totalDuration)))
+const timelineWidth = computed(() => totalDays.value * PX_PER_DAY)
+
+const dayMarkers = computed(() => {
+  const markers: number[] = []
+  for (let i = 0; i <= totalDays.value; i++) markers.push(i)
+  return markers
+})
+
+function barLeft(es: number): number {
+  return es * PX_PER_DAY
+}
+
+function barWidth(duration: number): number {
+  return Math.max(2, duration * PX_PER_DAY)
+}
+</script>
+
+<template>
+  <div class="w-full h-full overflow-auto bg-white">
+    <div v-if="tasks.length === 0" class="flex items-center justify-center h-full text-gray-400 text-sm">
+      Agrega tareas para ver el diagrama de Gantt
+    </div>
+
+    <div v-else class="relative" :style="{ width: `${LABEL_WIDTH + timelineWidth + 32}px` }">
+      <div
+        class="sticky top-0 z-10 flex bg-gray-50 border-b border-gray-200 text-xs text-gray-600"
+        :style="{ height: `${ROW_HEIGHT}px` }"
+      >
+        <div
+          class="flex items-center px-3 font-semibold border-r border-gray-200 bg-gray-100"
+          :style="{ width: `${LABEL_WIDTH}px`, minWidth: `${LABEL_WIDTH}px` }"
+        >
+          Tarea
+        </div>
+        <div class="relative" :style="{ width: `${timelineWidth}px` }">
+          <div
+            v-for="d in dayMarkers"
+            :key="`m-${d}`"
+            class="absolute top-0 bottom-0 border-l border-gray-200 flex items-center justify-center text-[10px] text-gray-400"
+            :style="{ left: `${d * PX_PER_DAY}px`, width: `${PX_PER_DAY}px` }"
+          >
+            d{{ d }}
+          </div>
+        </div>
+      </div>
+
+      <div
+        v-for="task in sortedTasks"
+        :key="task.id"
+        class="flex border-b border-gray-100 hover:bg-gray-50"
+        :style="{ height: `${ROW_HEIGHT}px` }"
+      >
+        <div
+          class="flex items-center px-3 text-sm border-r border-gray-200 truncate"
+          :style="{ width: `${LABEL_WIDTH}px`, minWidth: `${LABEL_WIDTH}px` }"
+        >
+          <span :class="['w-2 h-2 rounded-full mr-2 flex-shrink-0', task.isCritical ? 'bg-red-500' : 'bg-gray-300']" />
+          <span class="truncate">{{ task.name }}</span>
+        </div>
+        <div class="relative" :style="{ width: `${timelineWidth}px` }">
+          <div
+            v-for="d in dayMarkers"
+            :key="`grid-${task.id}-${d}`"
+            class="absolute top-0 bottom-0 border-l border-gray-100"
+            :style="{ left: `${d * PX_PER_DAY}px` }"
+          />
+
+          <div
+            v-if="task.slack > 0"
+            class="absolute rounded border border-dashed top-1/2 -translate-y-1/2 border-gray-300"
+            :style="{
+              left: `${barLeft(task.es)}px`,
+              width: `${barWidth(task.lf - task.es)}px`,
+              height: '8px',
+            }"
+          />
+
+          <div
+            class="absolute rounded top-1/2 -translate-y-1/2 flex items-center px-2 text-[10px] font-medium text-white shadow-sm"
+            :class="task.isCritical ? 'bg-red-500' : 'bg-blue-500'"
+            :style="{
+              left: `${barLeft(task.es)}px`,
+              width: `${barWidth(task.duration)}px`,
+              height: '20px',
+            }"
+            :title="`${task.name}: ES ${task.es.toFixed(2)} → EF ${task.ef.toFixed(2)} (${task.duration.toFixed(2)}d)`"
+          >
+            <span class="truncate">{{ task.duration.toFixed(1) }}d</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4 mt-3 px-3 py-2 text-xs text-gray-600 border-t bg-gray-50 sticky bottom-0">
+        <div class="flex items-center gap-1">
+          <span class="w-3 h-3 rounded bg-red-500 inline-block" />
+          <span>Tarea crítica</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="w-3 h-3 rounded bg-blue-500 inline-block" />
+          <span>Tarea con holgura</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="w-3 border border-dashed border-gray-400 inline-block" />
+          <span>Margen de holgura (LF − ES)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
