@@ -42,11 +42,11 @@ function predecessorNames(taskId: string): string {
 <template>
   <div class="flex flex-col h-full">
     <div class="flex items-center justify-between mb-3">
-      <h2 class="font-semibold text-gray-700">Tareas ({{ tasks.length }})</h2>
+      <h2 class="font-semibold text-slate-700">Tareas ({{ tasks.length }})</h2>
       <UButton icon="i-heroicons-plus" size="xs" @click="$emit('add')">Agregar</UButton>
     </div>
 
-    <div v-if="tasks.length === 0" class="text-sm text-gray-400 text-center py-8">
+    <div v-if="tasks.length === 0" class="text-sm text-slate-400 text-center py-8">
       No hay tareas. ¡Agrega la primera!
     </div>
 
@@ -56,16 +56,16 @@ function predecessorNames(taskId: string): string {
         :key="task.id"
         :class="[
           'border rounded-lg p-3 text-sm',
-          task.isCritical ? 'border-red-300 bg-red-50' : 'border-gray-200 bg-white'
+          task.isCritical ? 'border-rose-300 bg-rose-50' : 'border-slate-200 bg-white'
         ]"
       >
         <div class="flex items-start justify-between gap-2">
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2">
-              <span :class="['w-2 h-2 rounded-full flex-shrink-0', task.isCritical ? 'bg-red-500' : 'bg-gray-300']" />
+              <span :class="['w-2 h-2 rounded-full flex-shrink-0', task.isCritical ? 'bg-rose-500' : 'bg-slate-300']" />
               <span class="font-medium truncate">{{ task.name }}</span>
             </div>
-            <div class="mt-1 text-gray-500 space-y-0.5 pl-4">
+            <div class="mt-1 text-slate-500 space-y-0.5 pl-4">
               <div>
                 PERT (O/M/P):
                 <strong>{{ task.optimistic_duration }}/{{ task.most_likely_duration }}/{{ task.pessimistic_duration }}</strong>
@@ -74,7 +74,7 @@ function predecessorNames(taskId: string): string {
               <div v-if="task.assignee">Responsable: {{ task.assignee }}</div>
               <div>
                 Holgura:
-                <strong :class="task.isCritical ? 'text-red-600' : 'text-gray-600'">
+                <strong :class="task.isCritical ? 'text-rose-600' : 'text-slate-600'">
                   {{ task.slack.toFixed(2) }}{{ u }}
                 </strong>
               </div>
@@ -97,11 +97,11 @@ function predecessorNames(taskId: string): string {
     </div>
 
     <div v-if="tasks.length > 0" class="mt-3 pt-3 border-t text-sm">
-      <div class="flex justify-between text-gray-600">
+      <div class="flex justify-between text-slate-600">
         <span>Duración total:</span>
         <strong>{{ totalDuration.toFixed(2) }} {{ uPlural }}</strong>
       </div>
-      <div class="flex justify-between text-red-600 mt-1">
+      <div class="flex justify-between text-rose-600 mt-1">
         <span>Tareas críticas:</span>
         <strong>{{ tasks.filter(t => t.isCritical).length }}</strong>
       </div>

@@ -21,10 +21,10 @@ defineEmits<{ delete: [id: string] }>()
         />
       </div>
     </template>
-    <p v-if="project.description" class="text-sm text-gray-500">{{ project.description }}</p>
-    <p v-else class="text-sm text-gray-400 italic">Sin descripción</p>
+    <p v-if="project.description" class="text-sm text-slate-500">{{ project.description }}</p>
+    <p v-else class="text-sm text-slate-400 italic">Sin descripción</p>
     <template #footer>
-      <div class="flex items-center justify-between text-xs text-gray-400">
+      <div class="flex items-center justify-between text-xs text-slate-400">
         <span>Creado: {{ new Date(project.created_at).toLocaleDateString('es') }}</span>
         <UBadge color="neutral" variant="soft" size="xs">
           <UIcon name="i-heroicons-clock" class="w-3 h-3 mr-1" />

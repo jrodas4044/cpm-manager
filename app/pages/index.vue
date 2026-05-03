@@ -33,12 +33,12 @@ onMounted(load)
     </div>
 
     <div v-if="loading" class="flex justify-center py-12">
-      <UIcon name="i-heroicons-arrow-path" class="animate-spin w-8 h-8 text-gray-400" />
+      <UIcon name="i-heroicons-arrow-path" class="animate-spin w-8 h-8 text-slate-400" />
     </div>
 
     <UAlert v-else-if="error" color="red" :description="error" class="mb-4" />
 
-    <p v-else-if="projects.length === 0" class="text-center text-gray-400 py-12">
+    <p v-else-if="projects.length === 0" class="text-center text-slate-400 py-12">
       No hay proyectos aún. ¡Crea el primero!
     </p>
 

@@ -115,7 +115,7 @@ function submit() {
         </UFormField>
 
         <div>
-          <p class="text-sm font-medium text-gray-700 mb-2">Estimaciones PERT ({{ unitName }}) <span class="text-red-500">*</span></p>
+          <p class="text-sm font-medium text-slate-700 mb-2">Estimaciones PERT ({{ unitName }}) <span class="text-rose-500">*</span></p>
           <div class="grid grid-cols-3 gap-3">
             <UFormField label="Optimista">
               <UInput v-model.number="form.optimistic_duration" type="number" :min="1" />
@@ -127,7 +127,7 @@ function submit() {
               <UInput v-model.number="form.pessimistic_duration" type="number" :min="1" />
             </UFormField>
           </div>
-          <p class="mt-1 text-xs" :class="durationsValid ? 'text-gray-500' : 'text-red-500'">
+          <p class="mt-1 text-xs" :class="durationsValid ? 'text-slate-500' : 'text-rose-500'">
             <template v-if="durationsValid">
               Estimación esperada: <strong>{{ pertEstimate.toFixed(2) }} {{ unitName }}</strong> (fórmula: (O + 4M + P) / 6)
             </template>

@@ -56,7 +56,7 @@ async function submit() {
         <UFormField label="Unidad de tiempo" required>
           <USelect v-model="form.time_unit" :items="unitOptions" />
           <template #help>
-            <span class="text-xs text-gray-500">
+            <span class="text-xs text-slate-500">
               Define cómo se interpretan las duraciones de las tareas. No se puede cambiar después.
             </span>
           </template>

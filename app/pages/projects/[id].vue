@@ -105,7 +105,7 @@ onMounted(load)
 <template>
   <div class="h-[calc(100vh-120px)] flex flex-col">
     <div v-if="loading" class="flex justify-center py-12">
-      <UIcon name="i-heroicons-arrow-path" class="animate-spin w-8 h-8 text-gray-400" />
+      <UIcon name="i-heroicons-arrow-path" class="animate-spin w-8 h-8 text-slate-400" />
     </div>
 
     <UAlert v-else-if="error" color="red" :description="error" />
@@ -122,7 +122,7 @@ onMounted(load)
                 {{ unitPlural(project.time_unit) }}
               </UBadge>
             </div>
-            <p v-if="project?.description" class="text-sm text-gray-500">{{ project.description }}</p>
+            <p v-if="project?.description" class="text-sm text-slate-500">{{ project.description }}</p>
           </div>
         </div>
 
@@ -135,7 +135,7 @@ onMounted(load)
               'px-3 py-1 rounded-md flex items-center gap-1 transition-colors',
               view === tab.value
                 ? 'bg-primary text-white'
-                : 'text-gray-600 hover:bg-gray-100'
+                : 'text-slate-600 hover:bg-slate-100'
             ]"
             @click="view = tab.value as 'graph' | 'gantt'"
           >

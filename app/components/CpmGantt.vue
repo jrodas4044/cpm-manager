@@ -37,17 +37,17 @@ function barWidth(duration: number): number {
 
 <template>
   <div class="w-full h-full overflow-auto bg-white">
-    <div v-if="tasks.length === 0" class="flex items-center justify-center h-full text-gray-400 text-sm">
+    <div v-if="tasks.length === 0" class="flex items-center justify-center h-full text-slate-400 text-sm">
       Agrega tareas para ver el diagrama de Gantt
     </div>
 
     <div v-else class="relative" :style="{ width: `${LABEL_WIDTH + timelineWidth + 32}px` }">
       <div
-        class="sticky top-0 z-10 flex bg-gray-50 border-b border-gray-200 text-xs text-gray-600"
+        class="sticky top-0 z-10 flex bg-slate-50 border-b border-slate-200 text-xs text-slate-600"
         :style="{ height: `${ROW_HEIGHT}px` }"
       >
         <div
-          class="flex items-center px-3 font-semibold border-r border-gray-200 bg-gray-100"
+          class="flex items-center px-3 font-semibold border-r border-slate-200 bg-slate-100"
           :style="{ width: `${LABEL_WIDTH}px`, minWidth: `${LABEL_WIDTH}px` }"
         >
           Tarea
@@ -56,7 +56,7 @@ function barWidth(duration: number): number {
           <div
             v-for="d in dayMarkers"
             :key="`m-${d}`"
-            class="absolute top-0 bottom-0 border-l border-gray-200 flex items-center justify-center text-[10px] text-gray-400"
+            class="absolute top-0 bottom-0 border-l border-slate-200 flex items-center justify-center text-[10px] text-slate-400"
             :style="{ left: `${d * PX_PER_DAY}px`, width: `${PX_PER_DAY}px` }"
           >
             {{ u }}{{ d }}
@@ -67,27 +67,27 @@ function barWidth(duration: number): number {
       <div
         v-for="task in sortedTasks"
         :key="task.id"
-        class="flex border-b border-gray-100 hover:bg-gray-50"
+        class="flex border-b border-slate-100 hover:bg-slate-50"
         :style="{ height: `${ROW_HEIGHT}px` }"
       >
         <div
-          class="flex items-center px-3 text-sm border-r border-gray-200 truncate"
+          class="flex items-center px-3 text-sm border-r border-slate-200 truncate"
           :style="{ width: `${LABEL_WIDTH}px`, minWidth: `${LABEL_WIDTH}px` }"
         >
-          <span :class="['w-2 h-2 rounded-full mr-2 flex-shrink-0', task.isCritical ? 'bg-red-500' : 'bg-gray-300']" />
+          <span :class="['w-2 h-2 rounded-full mr-2 flex-shrink-0', task.isCritical ? 'bg-rose-500' : 'bg-slate-300']" />
           <span class="truncate">{{ task.name }}</span>
         </div>
         <div class="relative" :style="{ width: `${timelineWidth}px` }">
           <div
             v-for="d in dayMarkers"
             :key="`grid-${task.id}-${d}`"
-            class="absolute top-0 bottom-0 border-l border-gray-100"
+            class="absolute top-0 bottom-0 border-l border-slate-100"
             :style="{ left: `${d * PX_PER_DAY}px` }"
           />
 
           <div
             v-if="task.slack > 0"
-            class="absolute rounded border border-dashed top-1/2 -translate-y-1/2 border-gray-300"
+            class="absolute rounded border border-dashed top-1/2 -translate-y-1/2 border-slate-300"
             :style="{
               left: `${barLeft(task.es)}px`,
               width: `${barWidth(task.lf - task.es)}px`,
@@ -97,7 +97,7 @@ function barWidth(duration: number): number {
 
           <div
             class="absolute rounded top-1/2 -translate-y-1/2 flex items-center px-2 text-[10px] font-medium text-white shadow-sm"
-            :class="task.isCritical ? 'bg-red-500' : 'bg-blue-500'"
+            :class="task.isCritical ? 'bg-rose-500' : 'bg-blue-500'"
             :style="{
               left: `${barLeft(task.es)}px`,
               width: `${barWidth(task.duration)}px`,
@@ -110,9 +110,9 @@ function barWidth(duration: number): number {
         </div>
       </div>
 
-      <div class="flex items-center gap-4 mt-3 px-3 py-2 text-xs text-gray-600 border-t bg-gray-50 sticky bottom-0">
+      <div class="flex items-center gap-4 mt-3 px-3 py-2 text-xs text-slate-600 border-t bg-slate-50 sticky bottom-0">
         <div class="flex items-center gap-1">
-          <span class="w-3 h-3 rounded bg-red-500 inline-block" />
+          <span class="w-3 h-3 rounded bg-rose-500 inline-block" />
           <span>Tarea crítica</span>
         </div>
         <div class="flex items-center gap-1">
@@ -120,7 +120,7 @@ function barWidth(duration: number): number {
           <span>Tarea con holgura</span>
         </div>
         <div class="flex items-center gap-1">
-          <span class="w-3 border border-dashed border-gray-400 inline-block" />
+          <span class="w-3 border border-dashed border-slate-400 inline-block" />
           <span>Margen de holgura (LF − ES)</span>
         </div>
       </div>
