@@ -275,79 +275,173 @@ const legendOpen = ref(true)
       </button>
     </div>
 
-    <UModal v-model:open="showDictionary" title="Diccionario de campos del nodo">
-      <template #body>
-        <p class="text-sm text-slate-600 mb-4">
-          Cada nodo del grafo CPM muestra varias métricas calculadas a partir de las dependencias y duraciones de las tareas.
-        </p>
+    <UModal v-model:open="showDictionary" :ui="{ content: 'sm:max-w-2xl' }">
+      <template #content>
+        <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 px-6 py-5 text-white relative overflow-hidden">
+          <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle at 30% 50%, white 0.5px, transparent 0.5px); background-size: 12px 12px" />
+          <div class="relative flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-white/10 backdrop-blur flex items-center justify-center ring-1 ring-white/20">
+                <UIcon name="i-heroicons-book-open" class="w-5 h-5 text-emerald-300" />
+              </div>
+              <div>
+                <h2 class="text-lg font-bold tracking-tight">Diccionario CPM</h2>
+                <p class="text-xs text-slate-300">Significado de cada métrica del nodo</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="w-8 h-8 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition"
+              @click="showDictionary = false"
+            >
+              <UIcon name="i-heroicons-x-mark" class="w-5 h-5" />
+            </button>
+          </div>
+        </div>
 
-        <div class="space-y-3">
-          <div class="flex gap-3 p-3 rounded-lg bg-slate-50 border">
-            <span class="font-mono font-bold text-base text-primary w-20 flex-shrink-0">PERT</span>
-            <div class="text-sm">
-              <div class="font-semibold text-slate-700">Estimaciones de duración</div>
-              <p class="text-slate-600">
-                Tres estimaciones por tarea (en {{ unitPlural(timeUnit) }}): <strong>O</strong>ptimista, <strong>M</strong>ás probable, <strong>P</strong>esimista.
-                La duración esperada se calcula con la fórmula <code class="bg-white px-1 rounded">(O + 4M + P) / 6</code>.
+        <div class="px-6 py-5 max-h-[70vh] overflow-y-auto">
+          <div class="mb-5 p-3 rounded-lg bg-slate-50 ring-1 ring-slate-200">
+            <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Anatomía del nodo</div>
+            <div class="flex items-center gap-3 text-[11px]">
+              <div class="rounded-md ring-2 ring-slate-300 bg-white px-2 py-1.5 flex-shrink-0 shadow-sm">
+                <div class="font-bold text-xs text-slate-800 leading-tight">Tarea</div>
+                <div class="text-amber-700 text-[10px] font-mono">PERT 1·2·3 → 2{{ unitShort(timeUnit) }}</div>
+                <div class="grid grid-cols-2 gap-x-2 mt-1 font-mono text-[10px] text-slate-700">
+                  <span>ES <strong>0</strong></span><span>EF <strong>2</strong></span>
+                  <span>LS <strong>0</strong></span><span>LF <strong>2</strong></span>
+                </div>
+                <div class="mt-1 text-[9px] text-emerald-700 text-center font-semibold">Holgura: 0{{ unitShort(timeUnit) }}</div>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Cada nodo combina <strong>tres estimaciones PERT</strong> que producen una duración esperada,
+                y cuatro métricas temporales (<strong>ES, EF, LS, LF</strong>) que determinan la <strong>holgura</strong>
+                — el indicador clave de criticidad.
               </p>
             </div>
           </div>
 
-          <div class="flex gap-3 p-3 rounded-lg bg-slate-50 border">
-            <span class="font-mono font-bold text-base text-primary w-20 flex-shrink-0">ES</span>
-            <div class="text-sm">
-              <div class="font-semibold text-slate-700">Early Start (Inicio temprano)</div>
-              <p class="text-slate-600">
-                El momento más temprano en que la tarea puede comenzar (en {{ unitPlural(timeUnit) }} desde el inicio del proyecto), considerando que todas sus predecesoras ya terminaron.
-              </p>
+          <div class="space-y-4">
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <div class="w-1 h-4 rounded-full bg-amber-500" />
+                <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Estimación</h3>
+              </div>
+              <div class="rounded-xl ring-1 ring-amber-200 bg-gradient-to-br from-amber-50 to-amber-50/30 overflow-hidden">
+                <div class="p-3 flex gap-3">
+                  <div class="flex-shrink-0 w-12 h-12 rounded-lg bg-amber-500 text-white flex items-center justify-center font-bold text-xs shadow-sm">
+                    PERT
+                  </div>
+                  <div class="text-sm flex-1">
+                    <div class="font-bold text-slate-900">Tres estimaciones por tarea</div>
+                    <p class="text-slate-600 text-[12px] mt-0.5">
+                      <span class="text-emerald-600 font-semibold">O</span>ptimista,
+                      <span class="font-bold">M</span>ás probable,
+                      <span class="text-rose-600 font-semibold">P</span>esimista (en {{ unitPlural(timeUnit) }}).
+                    </p>
+                    <div class="mt-2 inline-flex items-center gap-2 px-2 py-1 rounded-md bg-white ring-1 ring-amber-200 text-[11px] font-mono">
+                      <UIcon name="i-heroicons-calculator" class="w-3 h-3 text-amber-600" />
+                      Duración = (O + 4M + P) / 6
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div class="flex gap-3 p-3 rounded-lg bg-slate-50 border">
-            <span class="font-mono font-bold text-base text-primary w-20 flex-shrink-0">EF</span>
-            <div class="text-sm">
-              <div class="font-semibold text-slate-700">Early Finish (Fin temprano)</div>
-              <p class="text-slate-600">
-                El día más temprano en que la tarea puede terminar. Se calcula como <code class="bg-white px-1 rounded">EF = ES + duración</code>.
-              </p>
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <div class="w-1 h-4 rounded-full bg-emerald-500" />
+                <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Pasada hacia adelante (Forward pass)</h3>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="rounded-lg ring-1 ring-emerald-200 bg-emerald-50/40 p-3">
+                  <div class="flex items-center gap-2 mb-1.5">
+                    <span class="font-mono font-bold text-emerald-700 text-sm">ES</span>
+                    <span class="text-[10px] text-emerald-600 font-semibold uppercase">Early Start</span>
+                  </div>
+                  <p class="text-[11px] text-slate-700 leading-snug">
+                    Inicio más temprano posible cuando todas las predecesoras han terminado.
+                  </p>
+                </div>
+                <div class="rounded-lg ring-1 ring-emerald-200 bg-emerald-50/40 p-3">
+                  <div class="flex items-center gap-2 mb-1.5">
+                    <span class="font-mono font-bold text-emerald-700 text-sm">EF</span>
+                    <span class="text-[10px] text-emerald-600 font-semibold uppercase">Early Finish</span>
+                  </div>
+                  <p class="text-[11px] text-slate-700 leading-snug">
+                    Fin más temprano. <code class="bg-white px-1 rounded text-[10px] font-mono">EF = ES + duración</code>
+                  </p>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div class="flex gap-3 p-3 rounded-lg bg-slate-50 border">
-            <span class="font-mono font-bold text-base text-primary w-20 flex-shrink-0">LS</span>
-            <div class="text-sm">
-              <div class="font-semibold text-slate-700">Late Start (Inicio tardío)</div>
-              <p class="text-slate-600">
-                El último día en que la tarea puede comenzar sin retrasar la fecha de fin del proyecto.
-              </p>
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <div class="w-1 h-4 rounded-full bg-sky-500" />
+                <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Pasada hacia atrás (Backward pass)</h3>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="rounded-lg ring-1 ring-sky-200 bg-sky-50/40 p-3">
+                  <div class="flex items-center gap-2 mb-1.5">
+                    <span class="font-mono font-bold text-sky-700 text-sm">LS</span>
+                    <span class="text-[10px] text-sky-600 font-semibold uppercase">Late Start</span>
+                  </div>
+                  <p class="text-[11px] text-slate-700 leading-snug">
+                    Último inicio posible sin retrasar el proyecto.
+                  </p>
+                </div>
+                <div class="rounded-lg ring-1 ring-sky-200 bg-sky-50/40 p-3">
+                  <div class="flex items-center gap-2 mb-1.5">
+                    <span class="font-mono font-bold text-sky-700 text-sm">LF</span>
+                    <span class="text-[10px] text-sky-600 font-semibold uppercase">Late Finish</span>
+                  </div>
+                  <p class="text-[11px] text-slate-700 leading-snug">
+                    Último fin posible sin retrasar el proyecto.
+                  </p>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div class="flex gap-3 p-3 rounded-lg bg-slate-50 border">
-            <span class="font-mono font-bold text-base text-primary w-20 flex-shrink-0">LF</span>
-            <div class="text-sm">
-              <div class="font-semibold text-slate-700">Late Finish (Fin tardío)</div>
-              <p class="text-slate-600">
-                El último día en que la tarea puede terminar sin retrasar el proyecto.
-              </p>
-            </div>
-          </div>
-
-          <div class="flex gap-3 p-3 rounded-lg bg-rose-50 border border-rose-200">
-            <span class="font-mono font-bold text-base text-rose-600 w-20 flex-shrink-0">Holgura</span>
-            <div class="text-sm">
-              <div class="font-semibold text-rose-700">Slack / Float</div>
-              <p class="text-slate-700">
-                Tiempo que la tarea puede retrasarse sin afectar el proyecto (en {{ unitPlural(timeUnit) }}). Se calcula como <code class="bg-white px-1 rounded">LS − ES</code>.
-                <br />
-                <strong class="text-rose-600">Si la holgura es 0, la tarea es crítica</strong> y cualquier retraso atrasa todo el proyecto.
-              </p>
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <div class="w-1 h-4 rounded-full bg-rose-500" />
+                <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Indicador clave</h3>
+              </div>
+              <div class="rounded-xl ring-1 ring-rose-200 bg-gradient-to-br from-rose-50 to-rose-100/40 p-4">
+                <div class="flex gap-3">
+                  <div class="flex-shrink-0 w-12 h-12 rounded-lg bg-gradient-to-br from-rose-500 to-rose-600 text-white flex items-center justify-center shadow-sm">
+                    <UIcon name="i-heroicons-fire" class="w-5 h-5" />
+                  </div>
+                  <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-1">
+                      <span class="font-bold text-rose-900 text-base">Holgura</span>
+                      <span class="text-[10px] text-rose-700 font-semibold uppercase tracking-wider px-1.5 py-0.5 bg-rose-100 rounded ring-1 ring-rose-200">Slack / Float</span>
+                    </div>
+                    <p class="text-[12px] text-slate-700 leading-relaxed">
+                      Tiempo que la tarea puede retrasarse sin afectar el fin del proyecto.
+                    </p>
+                    <div class="mt-2 inline-flex items-center gap-2 px-2 py-1 rounded-md bg-white ring-1 ring-rose-200 text-[11px] font-mono text-slate-800">
+                      <UIcon name="i-heroicons-calculator" class="w-3 h-3 text-rose-600" />
+                      Holgura = LS − ES
+                    </div>
+                    <div class="mt-2.5 flex items-start gap-2 p-2 rounded-md bg-rose-500/10 ring-1 ring-rose-300">
+                      <UIcon name="i-heroicons-exclamation-triangle-solid" class="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
+                      <p class="text-[11px] text-rose-900 leading-snug">
+                        <strong>Si la holgura es 0</strong>, la tarea es <strong>crítica</strong>: cualquier retraso atrasa todo el proyecto.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="flex justify-end mt-4">
-          <UButton variant="soft" @click="showDictionary = false">Cerrar</UButton>
+        <div class="px-6 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-[11px] text-slate-500">
+          <span class="flex items-center gap-1">
+            <UIcon name="i-heroicons-information-circle" class="w-3.5 h-3.5" />
+            Las métricas se recalculan automáticamente al editar tareas o dependencias.
+          </span>
+          <UButton size="xs" color="primary" @click="showDictionary = false">Entendido</UButton>
         </div>
       </template>
     </UModal>
