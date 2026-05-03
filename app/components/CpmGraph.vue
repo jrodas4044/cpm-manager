@@ -194,11 +194,11 @@ const showDictionary = ref(false)
 
       <div class="px-4 py-3 space-y-2">
         <div class="flex items-center gap-3">
-          <span class="w-4 h-4 rounded-full bg-emerald-500 inline-block flex-shrink-0" />
+          <span class="w-4 h-4 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 ring-2 ring-emerald-100 inline-block flex-shrink-0" />
           <span>Inicio del proyecto</span>
         </div>
         <div class="flex items-center gap-3">
-          <span class="w-4 h-4 rounded-full bg-slate-700 inline-block flex-shrink-0" />
+          <span class="w-4 h-4 rounded-full bg-gradient-to-br from-slate-700 to-slate-900 ring-2 ring-amber-200 inline-block flex-shrink-0" />
           <span>Fin del proyecto</span>
         </div>
         <div class="flex items-center gap-3">
