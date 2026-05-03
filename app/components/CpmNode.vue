@@ -9,9 +9,9 @@ function fmt(n: number): string {
 }
 
 const statusConfig = {
-  pending:     { label: 'Pendiente',   icon: 'i-heroicons-clock',          color: 'bg-gray-400' },
-  in_progress: { label: 'En progreso', icon: 'i-heroicons-bolt',           color: 'bg-blue-500' },
-  completed:   { label: 'Completada',  icon: 'i-heroicons-check-circle',   color: 'bg-emerald-500' },
+  pending:     { label: 'Pendiente',   icon: 'i-heroicons-clock',        dot: 'bg-gray-400',    text: 'text-gray-600',    pill: 'bg-gray-100 text-gray-700' },
+  in_progress: { label: 'En progreso', icon: 'i-heroicons-bolt',         dot: 'bg-blue-500',    text: 'text-blue-700',    pill: 'bg-blue-100 text-blue-700' },
+  completed:   { label: 'Completada',  icon: 'i-heroicons-check-circle', dot: 'bg-emerald-500', text: 'text-emerald-700', pill: 'bg-emerald-100 text-emerald-700' },
 } as const
 
 const status = computed(() => statusConfig[props.data.task.status])
@@ -29,17 +29,15 @@ const isCritical = computed(() => props.data.task.isCritical)
   >
     <Handle type="target" :position="Position.Left" class="!w-2 !h-2 !bg-gray-400 !border-white" />
 
-    <div class="absolute left-0 top-0 bottom-0 w-1" :class="status.color" />
-
     <div
       :class="[
-        'px-3 pt-2 pb-2 border-b',
+        'px-3 pt-2.5 pb-2 border-b',
         isCritical
           ? 'bg-gradient-to-r from-red-50 to-red-100/50 border-red-200'
           : 'bg-gradient-to-r from-gray-50 to-white border-gray-100'
       ]"
     >
-      <div class="flex items-center justify-between gap-2 mb-0.5">
+      <div class="flex items-center justify-between gap-2 mb-1.5">
         <h3
           :class="[
             'font-bold text-sm truncate',
@@ -55,11 +53,18 @@ const isCritical = computed(() => props.data.task.isCritical)
           :title="'Tarea crítica'"
         />
       </div>
-      <div class="flex items-center gap-1 text-[10px] text-gray-500">
-        <UIcon :name="status.icon" :class="['w-3 h-3', isCritical ? 'text-red-500' : 'text-gray-400']" />
-        <span class="font-medium">{{ status.label }}</span>
-        <span v-if="data.task.assignee" class="ml-auto truncate">
-          · {{ data.task.assignee }}
+      <div class="flex items-center gap-1.5 text-[10px]">
+        <span
+          :class="[
+            'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full font-medium',
+            status.pill
+          ]"
+        >
+          <span :class="['w-1.5 h-1.5 rounded-full', status.dot]" />
+          {{ status.label }}
+        </span>
+        <span v-if="data.task.assignee" class="ml-auto truncate text-gray-500">
+          {{ data.task.assignee }}
         </span>
       </div>
     </div>
