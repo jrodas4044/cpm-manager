@@ -343,9 +343,9 @@ const legendOpen = ref(true)
                       <span class="font-bold">M</span>ás probable,
                       <span class="text-rose-600 font-semibold">P</span>esimista (en {{ unitPlural(timeUnit) }}).
                     </p>
-                    <div class="mt-2 inline-flex items-center gap-2 px-2 py-1 rounded-md bg-white ring-1 ring-amber-200 text-[11px] font-mono">
+                    <div class="mt-2 inline-flex items-center gap-2 px-2 py-1 rounded-md bg-white ring-1 ring-amber-300 text-[11px] font-mono text-slate-900 font-semibold">
                       <UIcon name="i-heroicons-calculator" class="w-3 h-3 text-amber-600" />
-                      Duración = (O + 4M + P) / 6
+                      <span>Duración = (O + 4M + P) / 6</span>
                     </div>
                   </div>
                 </div>
@@ -375,7 +375,7 @@ const legendOpen = ref(true)
                     <span class="text-[10px] text-emerald-600 font-semibold uppercase">Early Finish</span>
                   </div>
                   <p class="text-[11px] text-slate-700 leading-snug">
-                    Fin más temprano. <code class="bg-white px-1 rounded text-[10px] font-mono">EF = ES + duración</code>
+                    Fin más temprano. <code class="bg-white ring-1 ring-emerald-200 px-1.5 py-0.5 rounded text-[10px] font-mono text-slate-900 font-semibold">EF = ES + duración</code>
                   </p>
                 </div>
               </div>
@@ -430,9 +430,9 @@ const legendOpen = ref(true)
                     <p class="text-[12px] text-slate-700 leading-relaxed">
                       Tiempo que la tarea puede retrasarse sin afectar el fin del proyecto.
                     </p>
-                    <div class="mt-2 inline-flex items-center gap-2 px-2 py-1 rounded-md bg-white ring-1 ring-rose-200 text-[11px] font-mono text-slate-800">
+                    <div class="mt-2 inline-flex items-center gap-2 px-2 py-1 rounded-md bg-white ring-1 ring-rose-300 text-[11px] font-mono text-slate-900 font-semibold">
                       <UIcon name="i-heroicons-calculator" class="w-3 h-3 text-rose-600" />
-                      Holgura = LS − ES
+                      <span>Holgura = LS − ES</span>
                     </div>
                     <div class="mt-2.5 flex items-start gap-2 p-2 rounded-md bg-rose-500/10 ring-1 ring-rose-300">
                       <UIcon name="i-heroicons-exclamation-triangle-solid" class="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
