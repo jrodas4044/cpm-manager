@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@nuxt/ui": "^4.7.1",
-    "@nuxtjs/tailwindcss": "^6.14.0",
     "@supabase/supabase-js": "^2.105.1",
     "@vue-flow/core": "^1.48.2",
     "nuxt": "^4.4.4",

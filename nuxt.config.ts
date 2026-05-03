@@ -2,12 +2,12 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
-  modules: ['@nuxtjs/tailwindcss', '@nuxt/ui'],
+  modules: ['@nuxt/ui'],
   runtimeConfig: {
     public: {
       supabaseUrl: process.env.SUPABASE_URL ?? '',
       supabaseKey: process.env.SUPABASE_KEY ?? '',
     }
   },
-  css: ['@vue-flow/core/dist/style.css'],
+  css: ['~/assets/css/main.css', '@vue-flow/core/dist/style.css'],
 })

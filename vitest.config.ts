@@ -5,6 +5,7 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     globals: true,
+    include: ['tests/**/*.{test,spec}.ts', 'app/**/*.{test,spec}.ts'],
   },
   resolve: {
     alias: {
