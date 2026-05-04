@@ -118,6 +118,17 @@ const todayOffset = computed<number | null>(() => {
           />
 
           <div
+            v-if="task.plannedDuration !== task.duration || task.plannedEs !== task.es"
+            class="absolute rounded top-1/2 -translate-y-1/2 border border-dashed border-slate-400 bg-slate-300/60"
+            :style="{
+              left: `${barLeft(task.plannedEs)}px`,
+              width: `${barWidth(task.plannedDuration)}px`,
+              height: '20px',
+            }"
+            :title="`Plan: ${task.plannedDuration.toFixed(2)}${u} (ES ${task.plannedEs.toFixed(1)})`"
+          />
+
+          <div
             class="absolute rounded top-1/2 -translate-y-1/2 flex items-center px-2 text-[10px] font-medium text-white shadow-sm overflow-hidden"
             :class="task.isCritical ? 'bg-rose-500' : task.isNearCritical ? 'bg-amber-500' : 'bg-sky-500'"
             :style="{
@@ -160,6 +171,10 @@ const todayOffset = computed<number | null>(() => {
         <div class="flex items-center gap-1">
           <span class="w-3 border border-dashed border-slate-400 inline-block" />
           <span>Margen (LF − ES)</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="w-3 h-3 rounded inline-block bg-slate-300/60 border border-dashed border-slate-400" />
+          <span>Plan original</span>
         </div>
         <div class="flex items-center gap-1">
           <span class="w-3 h-3 rounded bg-white/30 inline-block ring-1 ring-slate-300" />
