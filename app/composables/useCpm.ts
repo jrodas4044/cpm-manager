@@ -1,5 +1,6 @@
 import {
   pertDuration,
+  effectiveDuration,
   NEAR_CRITICAL_THRESHOLD,
   computeTracking,
   type Task,
@@ -9,49 +10,24 @@ import {
   type TimeUnit,
 } from '~/types'
 
-export function useCpm(
+interface PassResult {
+  es: Map<string, number>
+  ef: Map<string, number>
+  ls: Map<string, number>
+  lf: Map<string, number>
+  freeSlack: Map<string, number>
+  totalDuration: number
+  durations: Map<string, number>
+}
+
+function runCpmPass(
   tasks: Task[],
-  dependencies: TaskDependency[],
-  options?: { projectStart?: string; unit?: TimeUnit; today?: Date }
-): CpmResult {
-  if (tasks.length === 0) {
-    return {
-      tasks: [],
-      criticalPath: [],
-      nearCriticalIds: [],
-      totalDuration: 0,
-      projectVariance: 0,
-      projectStdDev: 0,
-    }
-  }
-
-  const taskMap = new Map(tasks.map(t => [t.id, t]))
-  const durations = new Map(tasks.map(t => [t.id, pertDuration(t)]))
-  const variances = new Map(tasks.map(t => [t.id, ((t.pessimistic_duration - t.optimistic_duration) / 6) ** 2]))
-  const predecessors = new Map<string, string[]>(tasks.map(t => [t.id, []]))
-  const successors = new Map<string, string[]>(tasks.map(t => [t.id, []]))
-
-  for (const d of dependencies) {
-    predecessors.get(d.task_id)?.push(d.depends_on_id)
-    successors.get(d.depends_on_id)?.push(d.task_id)
-  }
-
-  // Kahn's topological sort
-  const inDegree = new Map(tasks.map(t => [t.id, predecessors.get(t.id)!.length]))
-  const queue = tasks.filter(t => inDegree.get(t.id) === 0).map(t => t.id)
-  const sorted: string[] = []
-
-  while (queue.length > 0) {
-    const id = queue.shift()!
-    sorted.push(id)
-    for (const s of successors.get(id)!) {
-      const deg = inDegree.get(s)! - 1
-      inDegree.set(s, deg)
-      if (deg === 0) queue.push(s)
-    }
-  }
-
-  // Forward pass
+  predecessors: Map<string, string[]>,
+  successors: Map<string, string[]>,
+  sorted: string[],
+  durationFor: (taskId: string) => number,
+): PassResult {
+  const durations = new Map<string, number>(tasks.map(t => [t.id, durationFor(t.id)]))
   const es = new Map<string, number>()
   const ef = new Map<string, number>()
   for (const id of sorted) {
@@ -60,10 +36,8 @@ export function useCpm(
     es.set(id, start)
     ef.set(id, start + durations.get(id)!)
   }
-
   const totalDuration = Math.max(...tasks.map(t => ef.get(t.id)!))
 
-  // Backward pass
   const ls = new Map<string, number>()
   const lf = new Map<string, number>()
   for (const id of [...sorted].reverse()) {
@@ -73,7 +47,6 @@ export function useCpm(
     ls.set(id, finish - durations.get(id)!)
   }
 
-  // Free slack: min(ES of successors) - EF, or 0 if no successors
   const freeSlack = new Map<string, number>()
   for (const t of tasks) {
     const succs = successors.get(t.id)!
@@ -85,22 +58,75 @@ export function useCpm(
     }
   }
 
+  return { es, ef, ls, lf, freeSlack, totalDuration, durations }
+}
+
+export function useCpm(
+  tasks: Task[],
+  dependencies: TaskDependency[],
+  options?: { projectStart?: string; unit?: TimeUnit; today?: Date },
+): CpmResult {
+  if (tasks.length === 0) {
+    return {
+      tasks: [],
+      criticalPath: [],
+      nearCriticalIds: [],
+      totalDuration: 0,
+      projectVariance: 0,
+      projectStdDev: 0,
+      plannedTotalDuration: 0,
+      durationDelta: 0,
+    }
+  }
+
   const projectStart = options?.projectStart
   const unit: TimeUnit = options?.unit ?? 'days'
   const today = options?.today ?? new Date()
 
+  const taskMap = new Map(tasks.map(t => [t.id, t]))
+  const variances = new Map(tasks.map(t => [t.id, ((t.pessimistic_duration - t.optimistic_duration) / 6) ** 2]))
+  const predecessors = new Map<string, string[]>(tasks.map(t => [t.id, []]))
+  const successors = new Map<string, string[]>(tasks.map(t => [t.id, []]))
+
+  for (const d of dependencies) {
+    predecessors.get(d.task_id)?.push(d.depends_on_id)
+    successors.get(d.depends_on_id)?.push(d.task_id)
+  }
+
+  // Kahn's topological sort (shared across both passes)
+  const inDegree = new Map(tasks.map(t => [t.id, predecessors.get(t.id)!.length]))
+  const queue = tasks.filter(t => inDegree.get(t.id) === 0).map(t => t.id)
+  const sorted: string[] = []
+  while (queue.length > 0) {
+    const id = queue.shift()!
+    sorted.push(id)
+    for (const s of successors.get(id)!) {
+      const deg = inDegree.get(s)! - 1
+      inDegree.set(s, deg)
+      if (deg === 0) queue.push(s)
+    }
+  }
+
+  const planPass = runCpmPass(tasks, predecessors, successors, sorted, id =>
+    pertDuration(taskMap.get(id)!),
+  )
+  const effPass = runCpmPass(tasks, predecessors, successors, sorted, id =>
+    effectiveDuration(taskMap.get(id)!, today, unit),
+  )
+
   const cpmTasks: CpmTask[] = tasks.map(t => {
-    const slack = ls.get(t.id)! - es.get(t.id)!
+    const slack = effPass.ls.get(t.id)! - effPass.es.get(t.id)!
     const variance = variances.get(t.id)!
     const isCritical = Math.abs(slack) < 1e-9
     const isNearCritical = !isCritical && slack <= NEAR_CRITICAL_THRESHOLD
-    const duration = durations.get(t.id)!
+    const duration = effPass.durations.get(t.id)!
+    const plannedDuration = planPass.durations.get(t.id)!
     const tracking = computeTracking({
       progress: t.progress,
       status: t.status,
       actual_start: t.actual_start,
       actual_finish: t.actual_finish,
-      es: es.get(t.id)!,
+      es: effPass.es.get(t.id)!,
       duration,
       slack,
       isCritical,
@@ -111,16 +137,21 @@ export function useCpm(
     return {
       ...t,
       duration,
-      es: es.get(t.id)!,
-      ef: ef.get(t.id)!,
-      ls: ls.get(t.id)!,
-      lf: lf.get(t.id)!,
+      es: effPass.es.get(t.id)!,
+      ef: effPass.ef.get(t.id)!,
+      ls: effPass.ls.get(t.id)!,
+      lf: effPass.lf.get(t.id)!,
       slack,
-      freeSlack: freeSlack.get(t.id)!,
+      freeSlack: effPass.freeSlack.get(t.id)!,
       variance,
       stdDev: Math.sqrt(variance),
       isCritical,
       isNearCritical,
+      plannedDuration,
+      plannedEs: planPass.es.get(t.id)!,
+      plannedEf: planPass.ef.get(t.id)!,
+      plannedLs: planPass.ls.get(t.id)!,
+      plannedLf: planPass.lf.get(t.id)!,
       ...tracking,
     }
   })
@@ -132,7 +163,6 @@ export function useCpm(
 
   const nearCriticalIds = cpmTasks.filter(t => t.isNearCritical).map(t => t.id)
 
-  // Project variance = sum of variances of tasks on the critical path
   const projectVariance = cpmTasks
     .filter(t => t.isCritical)
     .reduce((sum, t) => sum + t.variance, 0)
@@ -142,9 +172,11 @@ export function useCpm(
     tasks: cpmTasks,
     criticalPath,
     nearCriticalIds,
-    totalDuration,
+    totalDuration: effPass.totalDuration,
     projectVariance,
     projectStdDev,
+    plannedTotalDuration: planPass.totalDuration,
+    durationDelta: effPass.totalDuration - planPass.totalDuration,
   }
 }
 
@@ -154,7 +186,7 @@ export function useCpm(
 export function detectCycle(
   taskId: string,
   candidatePredecessors: string[],
-  existingDependencies: TaskDependency[]
+  existingDependencies: TaskDependency[],
 ): boolean {
   if (candidatePredecessors.includes(taskId)) return true
 

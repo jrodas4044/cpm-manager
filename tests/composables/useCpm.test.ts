@@ -98,6 +98,50 @@ describe('useCpm', () => {
     expect(ids).toContain('D')
     expect(ids).not.toContain('C')
   })
+
+  it('plannedTotalDuration coincide con totalDuration cuando no hay AD/RD', () => {
+    const tasks = [task('a', 5), task('b', 3)]
+    const deps = [dep('b', 'a')]
+    const result = useCpm(tasks, deps)
+    expect(result.totalDuration).toBe(8)
+    expect(result.plannedTotalDuration).toBe(8)
+    expect(result.durationDelta).toBe(0)
+  })
+
+  it('actual_duration en tarea completed mueve totalDuration sin tocar plannedTotalDuration', () => {
+    const a: Task = { ...task('a', 5), status: 'completed', actual_duration: 9 }
+    const b = task('b', 3)
+    const result = useCpm([a, b], [dep('b', 'a')])
+    expect(result.plannedTotalDuration).toBe(8)
+    expect(result.totalDuration).toBe(12)
+    expect(result.durationDelta).toBe(4)
+    const cpmA = result.tasks.find(t => t.id === 'a')!
+    expect(cpmA.duration).toBe(9)
+    expect(cpmA.plannedDuration).toBe(5)
+    expect(cpmA.es).toBe(0)
+    expect(cpmA.ef).toBe(9)
+    expect(cpmA.plannedEs).toBe(0)
+    expect(cpmA.plannedEf).toBe(5)
+    const cpmB = result.tasks.find(t => t.id === 'b')!
+    expect(cpmB.es).toBe(9)
+    expect(cpmB.plannedEs).toBe(5)
+  })
+
+  it('remaining_duration en tarea in_progress refleja proyección', () => {
+    const today = new Date('2026-05-06T00:00:00')
+    const a: Task = {
+      ...task('a', 5),
+      status: 'in_progress',
+      actual_start: '2026-05-01',
+      remaining_duration: 6,
+    }
+    const b = task('b', 3)
+    const result = useCpm([a, b], [dep('b', 'a')], { today, unit: 'days' })
+    expect(result.tasks.find(t => t.id === 'a')!.duration).toBeCloseTo(11)
+    expect(result.totalDuration).toBeCloseTo(14)
+    expect(result.plannedTotalDuration).toBe(8)
+    expect(result.durationDelta).toBeCloseTo(6)
+  })
 })
 
 describe('PERT statistics', () => {

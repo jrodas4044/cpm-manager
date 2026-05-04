@@ -88,6 +88,12 @@ export interface CpmTask extends Task {
   stdDev: number         // sqrt(variance)
   isCritical: boolean
   isNearCritical: boolean
+  // Plan (PERT-only) shadow values, useful to compare plan vs. effective in UI.
+  plannedDuration: number
+  plannedEs: number
+  plannedEf: number
+  plannedLs: number
+  plannedLf: number
   // Tracking (derived from progress + dates + today)
   expectedProgress: number   // 0..100
   progressDelta: number      // expectedProgress - progress (puntos %)
@@ -102,8 +108,10 @@ export interface CpmResult {
   criticalPath: string[]
   nearCriticalIds: string[]
   totalDuration: number
-  projectVariance: number  // sum of variances on critical path
-  projectStdDev: number    // sqrt(projectVariance)
+  projectVariance: number
+  projectStdDev: number
+  plannedTotalDuration: number
+  durationDelta: number
 }
 
 export const NEAR_CRITICAL_THRESHOLD = 2
