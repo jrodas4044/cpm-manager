@@ -25,10 +25,11 @@ const totalDuration = computed(() => cpmResult.value.totalDuration)
 const plannedTotalDuration = computed(() => cpmResult.value.plannedTotalDuration)
 const durationDelta = computed(() => cpmResult.value.durationDelta)
 
-const view = ref<'graph' | 'gantt'>('graph')
+const view = ref<'graph' | 'gantt' | 'metrics'>('graph')
 const viewTabs = [
   { label: 'Grafo CPM', value: 'graph', icon: 'i-heroicons-share' },
   { label: 'Gantt', value: 'gantt', icon: 'i-heroicons-chart-bar' },
+  { label: 'Métricas', value: 'metrics', icon: 'i-heroicons-chart-bar-square' },
 ]
 
 const showStats = ref(false)
@@ -261,7 +262,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                   ? 'bg-primary text-white'
                   : 'text-slate-600 hover:bg-slate-100'
               ]"
-              @click="view = tab.value as 'graph' | 'gantt'"
+              @click="view = tab.value as 'graph' | 'gantt' | 'metrics'"
             >
               <UIcon :name="tab.icon" class="w-4 h-4" />
               {{ tab.label }}
@@ -296,11 +297,18 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             @edit-task="onGraphEdit"
           />
           <CpmGantt
-            v-else
+            v-else-if="view === 'gantt'"
             :tasks="cpmTasks"
             :total-duration="totalDuration"
             :time-unit="timeUnit"
             :start-date="startDate"
+          />
+          <CpmMetrics
+            v-else
+            :cpm="cpmResult"
+            :project="project"
+            :dependencies="dependencies"
+            @edit-task="openEditForm"
           />
         </div>
       </div>
