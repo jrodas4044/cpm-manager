@@ -26,6 +26,8 @@ export interface Task {
   pessimistic_duration: number
   assignee?: string
   start_date?: string
+  actual_start?: string
+  actual_finish?: string
   status: 'pending' | 'in_progress' | 'completed'
   progress: number
   created_at: string
