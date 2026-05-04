@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { unitShort, offsetToDate, formatRealDate, type CpmTask, type TimeUnit } from '~/types'
+import { unitShort, offsetToDate, formatRealDate, parseISODate, unitsBetween, type CpmTask, type TimeUnit } from '~/types'
 
 const props = defineProps<{
   tasks: CpmTask[]
@@ -34,6 +34,15 @@ function barLeft(es: number): number {
 function barWidth(duration: number): number {
   return Math.max(2, duration * PX_PER_DAY)
 }
+
+// "Today" offset in project units. Null if start_date missing or today outside [0, totalDuration].
+const todayOffset = computed<number | null>(() => {
+  const start = parseISODate(props.startDate)
+  if (!start) return null
+  const offset = unitsBetween(new Date(), start, props.timeUnit)
+  if (offset < 0 || offset > props.totalDuration) return null
+  return offset
+})
 </script>
 
 <template>
@@ -43,6 +52,15 @@ function barWidth(duration: number): number {
     </div>
 
     <div v-else class="relative" :style="{ width: `${LABEL_WIDTH + timelineWidth + 32}px` }">
+      <div
+        v-if="todayOffset !== null"
+        class="absolute top-0 bottom-12 z-20 border-l-2 border-dashed border-slate-500 pointer-events-none"
+        :style="{ left: `${LABEL_WIDTH + todayOffset * PX_PER_DAY}px` }"
+      >
+        <div class="absolute -top-0.5 -translate-x-1/2 px-1 py-0.5 rounded bg-slate-700 text-white text-[9px] font-bold">
+          Hoy
+        </div>
+      </div>
       <div
         class="sticky top-0 z-10 flex bg-slate-50 border-b border-slate-200 text-xs text-slate-600"
         :style="{ height: `${ROW_HEIGHT}px` }"
@@ -107,11 +125,16 @@ function barWidth(duration: number): number {
               width: `${barWidth(task.duration)}px`,
               height: '20px',
             }"
-            :title="`${task.name}: ${task.duration.toFixed(2)}${u} · ${task.progress}% completo`"
+            :title="`${task.name}: ${task.duration.toFixed(2)}${u} · esperado ${task.expectedProgress.toFixed(0)}% · real ${task.progress}%`"
           >
             <div
+              v-if="task.expectedProgress > 0"
+              class="absolute inset-y-0 left-0 bg-white/30"
+              :style="{ width: `${task.expectedProgress}%` }"
+            />
+            <div
               v-if="task.progress > 0"
-              class="absolute inset-y-0 left-0 bg-black/25"
+              class="absolute inset-y-0 left-0 bg-emerald-500/80"
               :style="{ width: `${task.progress}%` }"
             />
             <span class="relative z-10 truncate">
@@ -121,7 +144,7 @@ function barWidth(duration: number): number {
         </div>
       </div>
 
-      <div class="flex items-center gap-4 mt-3 px-3 py-2 text-xs text-slate-600 border-t bg-slate-50 sticky bottom-0">
+      <div class="flex items-center gap-4 mt-3 px-3 py-2 text-xs text-slate-600 border-t bg-slate-50 sticky bottom-0 flex-wrap">
         <div class="flex items-center gap-1">
           <span class="w-3 h-3 rounded bg-rose-500 inline-block" />
           <span>Crítica</span>
@@ -137,6 +160,18 @@ function barWidth(duration: number): number {
         <div class="flex items-center gap-1">
           <span class="w-3 border border-dashed border-slate-400 inline-block" />
           <span>Margen (LF − ES)</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="w-3 h-3 rounded bg-white/30 inline-block ring-1 ring-slate-300" />
+          <span>Avance esperado</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="w-3 h-3 rounded bg-emerald-500/80 inline-block" />
+          <span>Avance real</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="w-3 border-l-2 border-dashed border-slate-500 inline-block h-3" />
+          <span>Hoy</span>
         </div>
       </div>
     </div>
