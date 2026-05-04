@@ -26,6 +26,8 @@ const form = reactive({
   pessimistic_duration: 1,
   assignee: '',
   start_date: '',
+  actual_start: '',
+  actual_finish: '',
   status: 'pending' as Task['status'],
   progress: 0,
   deps: [] as string[],
@@ -43,6 +45,8 @@ watch(() => props.open, (val) => {
       form.pessimistic_duration = props.editing.pessimistic_duration
       form.assignee = props.editing.assignee ?? ''
       form.start_date = props.editing.start_date ?? ''
+      form.actual_start = props.editing.actual_start ?? ''
+      form.actual_finish = props.editing.actual_finish ?? ''
       form.status = props.editing.status
       form.progress = props.editing.progress ?? 0
       form.deps = props.currentDeps ?? []
@@ -53,6 +57,8 @@ watch(() => props.open, (val) => {
       form.pessimistic_duration = 1
       form.assignee = ''
       form.start_date = ''
+      form.actual_start = ''
+      form.actual_finish = ''
       form.status = 'pending'
       form.progress = 0
       form.deps = []
@@ -86,14 +92,41 @@ const durationsValid = computed(() =>
   form.most_likely_duration <= form.pessimistic_duration
 )
 
+function todayISO(): string {
+  const d = new Date()
+  const yyyy = d.getFullYear()
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  const dd = String(d.getDate()).padStart(2, '0')
+  return `${yyyy}-${mm}-${dd}`
+}
+
 function submit() {
   if (!form.name.trim() || !durationsValid.value) return
 
-  if (props.editing) {
-    if (detectCycle(props.editing.id, form.deps, props.dependencies)) {
-      cycleError.value = 'Esa selección crea un ciclo de dependencias.'
-      return
-    }
+  if (props.editing && detectCycle(props.editing.id, form.deps, props.dependencies)) {
+    cycleError.value = 'Esa selección crea un ciclo de dependencias.'
+    return
+  }
+
+  if (form.actual_start && form.actual_finish && form.actual_finish < form.actual_start) {
+    cycleError.value = 'La fecha real de fin no puede ser anterior a la de inicio.'
+    return
+  }
+
+  let { actual_start, actual_finish, status, progress } = form
+
+  // Automation: status → fechas reales
+  if (status === 'in_progress' && !actual_start) {
+    actual_start = todayISO()
+  }
+  if (status === 'completed') {
+    if (!actual_finish) actual_finish = todayISO()
+    progress = 100
+  }
+  // Consistency: si hay actual_finish, status pasa a completed
+  if (actual_finish) {
+    status = 'completed'
+    progress = 100
   }
 
   const taskData = {
@@ -103,8 +136,10 @@ function submit() {
     pessimistic_duration: form.pessimistic_duration,
     assignee: form.assignee.trim() || undefined,
     start_date: form.start_date || undefined,
-    status: form.status,
-    progress: form.progress,
+    actual_start: actual_start || undefined,
+    actual_finish: actual_finish || undefined,
+    status,
+    progress,
   }
   emit('saved', { ...taskData, id: '', project_id: props.projectId, created_at: '' } as Task, form.deps)
 }
@@ -152,6 +187,15 @@ function submit() {
         <UFormField label="Estado">
           <USelect v-model="form.status" :items="statusOptions" />
         </UFormField>
+
+        <div class="grid grid-cols-2 gap-3">
+          <UFormField label="Inicio real">
+            <UInput v-model="form.actual_start" type="date" />
+          </UFormField>
+          <UFormField label="Fin real">
+            <UInput v-model="form.actual_finish" type="date" />
+          </UFormField>
+        </div>
 
         <UFormField :label="`Progreso: ${form.progress}%`">
           <input
