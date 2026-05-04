@@ -52,10 +52,7 @@ export function useMetrics(
   )
   const activeDur = activeTasks.reduce((s, t) => s + t.duration, 0)
   const averageSpi = activeDur > 0
-    ? activeTasks.reduce((s, t) => {
-        const taskSpi = Math.max(0, 1 - t.progressDelta / 100)
-        return s + taskSpi * t.duration
-      }, 0) / activeDur
+    ? activeTasks.reduce((s, t) => s + t.spi * t.duration, 0) / activeDur
     : 1
 
   const delayedTasks = tasks

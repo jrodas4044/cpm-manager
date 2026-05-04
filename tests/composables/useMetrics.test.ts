@@ -78,7 +78,7 @@ describe('useMetrics', () => {
     ]
     const cpm = useCpm(tasks, [], { projectStart: '2026-05-01', unit: 'days', today })
     const m = useMetrics(cpm, project(), [])
-    expect(m.averageSpi).toBeCloseTo(0.714, 2)
+    expect(m.averageSpi).toBeCloseTo(0.571, 2)
   })
 
   it('averageSpi=1 cuando todas son not_started o done', () => {
