@@ -1,13 +1,19 @@
 import {
   pertDuration,
   NEAR_CRITICAL_THRESHOLD,
+  computeTracking,
   type Task,
   type TaskDependency,
   type CpmTask,
   type CpmResult,
+  type TimeUnit,
 } from '~/types'
 
-export function useCpm(tasks: Task[], dependencies: TaskDependency[]): CpmResult {
+export function useCpm(
+  tasks: Task[],
+  dependencies: TaskDependency[],
+  options?: { projectStart?: string; unit?: TimeUnit; today?: Date }
+): CpmResult {
   if (tasks.length === 0) {
     return {
       tasks: [],
@@ -79,14 +85,32 @@ export function useCpm(tasks: Task[], dependencies: TaskDependency[]): CpmResult
     }
   }
 
+  const projectStart = options?.projectStart
+  const unit: TimeUnit = options?.unit ?? 'days'
+  const today = options?.today ?? new Date()
+
   const cpmTasks: CpmTask[] = tasks.map(t => {
     const slack = ls.get(t.id)! - es.get(t.id)!
     const variance = variances.get(t.id)!
     const isCritical = Math.abs(slack) < 1e-9
     const isNearCritical = !isCritical && slack <= NEAR_CRITICAL_THRESHOLD
+    const duration = durations.get(t.id)!
+    const tracking = computeTracking({
+      progress: t.progress,
+      status: t.status,
+      actual_start: t.actual_start,
+      actual_finish: t.actual_finish,
+      es: es.get(t.id)!,
+      duration,
+      slack,
+      isCritical,
+      projectStart,
+      unit,
+      today,
+    })
     return {
       ...t,
-      duration: durations.get(t.id)!,
+      duration,
       es: es.get(t.id)!,
       ef: ef.get(t.id)!,
       ls: ls.get(t.id)!,
@@ -97,6 +121,7 @@ export function useCpm(tasks: Task[], dependencies: TaskDependency[]): CpmResult
       stdDev: Math.sqrt(variance),
       isCritical,
       isNearCritical,
+      ...tracking,
     }
   })
 

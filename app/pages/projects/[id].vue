@@ -16,7 +16,10 @@ const dependencies = ref<TaskDependency[]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
 
-const cpmResult = computed(() => useCpm(rawTasks.value, dependencies.value))
+const cpmResult = computed(() => useCpm(rawTasks.value, dependencies.value, {
+  projectStart: project.value?.start_date,
+  unit: project.value?.time_unit,
+}))
 const cpmTasks = computed(() => cpmResult.value.tasks)
 const totalDuration = computed(() => cpmResult.value.totalDuration)
 

@@ -43,6 +43,14 @@ export interface TaskDependency {
   depends_on_id: string
 }
 
+export type TrackingStatus =
+  | 'not_started'
+  | 'on_track'
+  | 'ahead'
+  | 'minor_delay'
+  | 'critical_delay'
+  | 'done'
+
 export interface CpmTask extends Task {
   duration: number
   es: number
@@ -55,6 +63,13 @@ export interface CpmTask extends Task {
   stdDev: number         // sqrt(variance)
   isCritical: boolean
   isNearCritical: boolean
+  // Tracking (derived from progress + dates + today)
+  expectedProgress: number   // 0..100
+  progressDelta: number      // expectedProgress - progress (puntos %)
+  delayUnits: number         // atraso en unidades del proyecto (puede ser negativo = adelanto)
+  slackConsumed: number      // delayUnits / slack; Infinity si slack=0 y hay atraso
+  spi: number                // progress / expectedProgress (1 = a tiempo)
+  trackingStatus: TrackingStatus
 }
 
 export interface CpmResult {
@@ -114,4 +129,122 @@ export function formatRealDate(date: Date | null, unit: TimeUnit): string {
     return date.toLocaleString('es', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
   }
   return date.toLocaleDateString('es', { day: '2-digit', month: 'short' })
+}
+
+/**
+ * Parses a 'YYYY-MM-DD' string as a local-time date at midnight.
+ * Returns null on invalid input.
+ */
+export function parseISODate(s: string | undefined | null): Date | null {
+  if (!s) return null
+  const d = new Date(s + 'T00:00:00')
+  return isNaN(d.getTime()) ? null : d
+}
+
+/**
+ * Difference in project-time-unit between two dates (later - earlier).
+ * Negative if `later` is before `earlier`.
+ */
+export function unitsBetween(later: Date, earlier: Date, unit: TimeUnit): number {
+  const ms = later.getTime() - earlier.getTime()
+  if (unit === 'hours') return ms / (1000 * 60 * 60)
+  if (unit === 'weeks') return ms / (1000 * 60 * 60 * 24 * 7)
+  return ms / (1000 * 60 * 60 * 24)
+}
+
+export interface TrackingInput {
+  progress: number
+  status: Task['status']
+  actual_start?: string
+  actual_finish?: string
+  es: number
+  duration: number
+  slack: number
+  isCritical: boolean
+  projectStart?: string
+  unit: TimeUnit
+  today: Date
+}
+
+export interface TrackingOutput {
+  expectedProgress: number
+  progressDelta: number
+  delayUnits: number
+  slackConsumed: number
+  spi: number
+  trackingStatus: TrackingStatus
+}
+
+export function computeTracking(input: TrackingInput): TrackingOutput {
+  const {
+    progress, status, actual_start, actual_finish,
+    es, duration, slack, isCritical,
+    projectStart, unit, today,
+  } = input
+
+  const isDone = status === 'completed' || progress >= 100 || !!actual_finish
+
+  if (isDone) {
+    return {
+      expectedProgress: 100,
+      progressDelta: 100 - progress,
+      delayUnits: 0,
+      slackConsumed: 0,
+      spi: 1,
+      trackingStatus: 'done',
+    }
+  }
+
+  const referenceStart =
+    parseISODate(actual_start) ??
+    (projectStart ? offsetToDate(projectStart, es, unit) : null)
+
+  if (!referenceStart) {
+    return {
+      expectedProgress: 0,
+      progressDelta: -progress,
+      delayUnits: 0,
+      slackConsumed: 0,
+      spi: 1,
+      trackingStatus: 'not_started',
+    }
+  }
+
+  const elapsed = unitsBetween(today, referenceStart, unit)
+  const rawExpected = duration > 0 ? (elapsed / duration) * 100 : 0
+  const expectedProgress = Math.max(0, Math.min(100, rawExpected))
+
+  if (status === 'pending' && !actual_start && elapsed < 0) {
+    return {
+      expectedProgress: 0,
+      progressDelta: -progress,
+      delayUnits: 0,
+      slackConsumed: 0,
+      spi: 1,
+      trackingStatus: 'not_started',
+    }
+  }
+
+  const progressDelta = expectedProgress - progress
+  const delayUnits = (progressDelta / 100) * duration
+  const spi = expectedProgress > 0 ? progress / expectedProgress : 1
+
+  const slackConsumed = slack > 0
+    ? delayUnits / slack
+    : (delayUnits > 0 ? Infinity : 0)
+
+  let trackingStatus: TrackingStatus
+  if (progressDelta < 0) {
+    trackingStatus = 'ahead'
+  } else if (progressDelta === 0) {
+    trackingStatus = 'on_track'
+  } else if (isCritical && delayUnits > 0) {
+    trackingStatus = 'critical_delay'
+  } else if (slackConsumed <= 1) {
+    trackingStatus = 'minor_delay'
+  } else {
+    trackingStatus = 'critical_delay'
+  }
+
+  return { expectedProgress, progressDelta, delayUnits, slackConsumed, spi, trackingStatus }
 }
