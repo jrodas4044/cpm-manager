@@ -39,6 +39,29 @@ export function pertDuration(task: Pick<Task, 'optimistic_duration' | 'most_like
   return (task.optimistic_duration + 4 * task.most_likely_duration + task.pessimistic_duration) / 6
 }
 
+export function effectiveDuration(
+  task: Pick<Task, 'status' | 'actual_start' | 'actual_duration' | 'remaining_duration' | 'optimistic_duration' | 'most_likely_duration' | 'pessimistic_duration'>,
+  today: Date,
+  unit: TimeUnit,
+): number {
+  if (task.status === 'completed'
+      && task.actual_duration != null
+      && task.actual_duration > 0) {
+    return task.actual_duration
+  }
+  if (task.status === 'in_progress'
+      && task.actual_start
+      && task.remaining_duration != null
+      && task.remaining_duration >= 0) {
+    const start = parseISODate(task.actual_start)
+    if (start) {
+      const elapsed = Math.max(0, unitsBetween(today, start, unit))
+      return elapsed + task.remaining_duration
+    }
+  }
+  return pertDuration(task)
+}
+
 export interface TaskDependency {
   id: string
   task_id: string
