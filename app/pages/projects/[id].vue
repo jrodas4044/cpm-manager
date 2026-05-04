@@ -22,6 +22,8 @@ const cpmResult = computed(() => useCpm(rawTasks.value, dependencies.value, {
 }))
 const cpmTasks = computed(() => cpmResult.value.tasks)
 const totalDuration = computed(() => cpmResult.value.totalDuration)
+const plannedTotalDuration = computed(() => cpmResult.value.plannedTotalDuration)
+const durationDelta = computed(() => cpmResult.value.durationDelta)
 
 const view = ref<'graph' | 'gantt'>('graph')
 const viewTabs = [
@@ -267,6 +269,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             :tasks="cpmTasks"
             :dependencies="dependencies"
             :total-duration="totalDuration"
+            :planned-total-duration="plannedTotalDuration"
+            :duration-delta="durationDelta"
             :time-unit="timeUnit"
             :start-date="startDate"
             @add="openAddForm"

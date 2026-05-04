@@ -5,6 +5,8 @@ const props = defineProps<{
   tasks: CpmTask[]
   dependencies: TaskDependency[]
   totalDuration: number
+  plannedTotalDuration: number
+  durationDelta: number
   timeUnit: TimeUnit
   startDate?: string
 }>()
@@ -247,6 +249,22 @@ function showSpi(t: CpmTask): boolean {
             </div>
           </div>
 
+          <div
+            v-if="task.plannedDuration !== task.duration"
+            class="text-[10px] text-slate-600"
+          >
+            <span class="text-slate-400 uppercase tracking-wider font-semibold mr-1">Plan</span>
+            <span class="font-mono">{{ fmt(task.plannedDuration) }}{{ u }}</span>
+            <span class="mx-1 text-slate-300">→</span>
+            <span class="text-slate-400 uppercase tracking-wider font-semibold mr-1">Real</span>
+            <span class="font-mono">{{ fmt(task.duration) }}{{ u }}</span>
+            <span
+              :class="['ml-1 font-mono font-bold', task.duration > task.plannedDuration ? 'text-rose-700' : 'text-emerald-700']"
+            >
+              (Δ {{ task.duration > task.plannedDuration ? '+' : '' }}{{ fmt(task.duration - task.plannedDuration) }}{{ u }})
+            </span>
+          </div>
+
           <div class="flex items-center gap-2 text-[10px] text-slate-500">
             <span class="font-mono text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">
               <span class="text-emerald-600">{{ task.optimistic_duration }}</span>·<span class="font-bold">{{ task.most_likely_duration }}</span>·<span class="text-rose-600">{{ task.pessimistic_duration }}</span>
@@ -313,6 +331,17 @@ function showSpi(t: CpmTask): boolean {
         </span>
         <span :class="['font-mono font-bold text-xs tabular-nums', counts.critical > 0 ? 'text-rose-700' : 'text-slate-900']">
           {{ counts.critical }}<span class="text-[9px] opacity-60 ml-0.5">/{{ counts.all }}</span>
+        </span>
+      </div>
+      <div
+        v-if="durationDelta !== 0"
+        :class="['flex-1 rounded-md ring-1 px-2 py-1 flex items-center justify-between', durationDelta > 0 ? 'bg-rose-50 ring-rose-200' : 'bg-emerald-50 ring-emerald-200']"
+      >
+        <span :class="['text-[9px] font-semibold uppercase tracking-wider', durationDelta > 0 ? 'text-rose-600' : 'text-emerald-600']">
+          Δ Proyecto
+        </span>
+        <span :class="['font-mono font-bold text-xs tabular-nums', durationDelta > 0 ? 'text-rose-700' : 'text-emerald-700']">
+          {{ durationDelta > 0 ? '+' : '' }}{{ durationDelta.toFixed(1) }}<span class="text-[9px] opacity-60 ml-0.5">{{ u }}</span>
         </span>
       </div>
     </div>
