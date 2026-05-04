@@ -60,6 +60,13 @@ describe('computeTracking', () => {
     expect(out.slackConsumed).toBeGreaterThan(1)
   })
 
+  it('boundary: slackConsumed = 1.0 → minor_delay (no critical)', () => {
+    // expected=50%, progress=0% → delta=50% → delayUnits = 5d. slack=5 → consumed=1.0 → minor_delay.
+    const out = computeTracking({ ...base, status: 'in_progress', progress: 0, today: day('2026-05-06') })
+    expect(out.slackConsumed).toBeCloseTo(1)
+    expect(out.trackingStatus).toBe('minor_delay')
+  })
+
   it('critical_delay: tarea crítica con cualquier atraso', () => {
     const out = computeTracking({ ...base, status: 'in_progress', progress: 30, slack: 0, isCritical: true, today: day('2026-05-06') })
     expect(out.trackingStatus).toBe('critical_delay')
