@@ -129,6 +129,33 @@ export interface ProjectMetrics {
   criticalPathLabel: string       // "A → B → D" or "—"
 }
 
+export interface SCurveSeries {
+  labels: number[]
+  planSeries: number[]
+  effectiveSeries: number[]
+  todayOffset: number | null
+  todayProgress: number
+}
+
+export interface SpiSeries {
+  taskNames: string[]
+  spiValues: number[]
+  colors: string[]
+}
+
+export interface HistogramSeries {
+  taskNames: string[]
+  plannedDurations: number[]
+  actualDurations: number[]
+  realColors: string[]
+}
+
+export interface ChartsData {
+  sCurve: SCurveSeries
+  spi: SpiSeries
+  histogram: HistogramSeries
+}
+
 export const NEAR_CRITICAL_THRESHOLD = 2
 
 /**
