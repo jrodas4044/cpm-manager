@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { pertDuration, unitPlural, type Task, type TaskDependency, type TimeUnit } from '~/types'
+import { pertDuration, unitPlural, unitsBetween, parseISODate, type Task, type TaskDependency, type TimeUnit } from '~/types'
 import { detectCycle } from '~/composables/useCpm'
 
 const props = defineProps<{
@@ -28,6 +28,8 @@ const form = reactive({
   start_date: '',
   actual_start: '',
   actual_finish: '',
+  actual_duration: null as number | null,
+  remaining_duration: null as number | null,
   status: 'pending' as Task['status'],
   progress: 0,
   deps: [] as string[],
@@ -47,6 +49,8 @@ watch(() => props.open, (val) => {
       form.start_date = props.editing.start_date ?? ''
       form.actual_start = props.editing.actual_start ?? ''
       form.actual_finish = props.editing.actual_finish ?? ''
+      form.actual_duration = props.editing.actual_duration ?? null
+      form.remaining_duration = props.editing.remaining_duration ?? null
       form.status = props.editing.status
       form.progress = props.editing.progress ?? 0
       form.deps = props.currentDeps ?? []
@@ -59,6 +63,8 @@ watch(() => props.open, (val) => {
       form.start_date = ''
       form.actual_start = ''
       form.actual_finish = ''
+      form.actual_duration = null
+      form.remaining_duration = null
       form.status = 'pending'
       form.progress = 0
       form.deps = []
@@ -100,6 +106,16 @@ function todayISO(): string {
   return `${yyyy}-${mm}-${dd}`
 }
 
+function autoFillActualDurationIfNeeded() {
+  if (form.actual_duration != null) return
+  if (!form.actual_start || !form.actual_finish) return
+  const start = parseISODate(form.actual_start)
+  const end = parseISODate(form.actual_finish)
+  if (!start || !end) return
+  const diff = unitsBetween(end, start, props.timeUnit)
+  if (diff > 0) form.actual_duration = Math.round(diff * 100) / 100
+}
+
 function submit() {
   if (!form.name.trim() || !durationsValid.value) return
 
@@ -112,10 +128,19 @@ function submit() {
     cycleError.value = 'La fecha real de fin no puede ser anterior a la de inicio.'
     return
   }
+  if (form.actual_duration != null && form.actual_duration <= 0) {
+    cycleError.value = 'La duración real debe ser mayor a 0.'
+    return
+  }
+  if (form.remaining_duration != null && form.remaining_duration < 0) {
+    cycleError.value = 'La duración restante no puede ser negativa.'
+    return
+  }
 
-  let { actual_start, actual_finish, status, progress } = form
+  autoFillActualDurationIfNeeded()
 
-  // Automation: status → fechas reales
+  let { actual_start, actual_finish, actual_duration, remaining_duration, status, progress } = form
+
   if (status === 'in_progress' && !actual_start) {
     actual_start = todayISO()
   }
@@ -123,10 +148,13 @@ function submit() {
     if (!actual_finish) actual_finish = todayISO()
     progress = 100
   }
-  // Consistency: si hay actual_finish, status pasa a completed
   if (actual_finish) {
     status = 'completed'
     progress = 100
+  }
+  // remaining_duration solo aplica a in_progress
+  if (status !== 'in_progress') {
+    remaining_duration = null
   }
 
   const taskData = {
@@ -138,6 +166,8 @@ function submit() {
     start_date: form.start_date || undefined,
     actual_start: actual_start || undefined,
     actual_finish: actual_finish || undefined,
+    actual_duration: actual_duration ?? undefined,
+    remaining_duration: remaining_duration ?? undefined,
     status,
     progress,
   }
@@ -196,6 +226,29 @@ function submit() {
             <UInput v-model="form.actual_finish" type="date" />
           </UFormField>
         </div>
+
+        <UFormField :label="`Duración real (${unitName})`">
+          <UInput
+            v-model.number="form.actual_duration"
+            type="number"
+            :step="0.01"
+            :min="0"
+            placeholder="Auto desde fechas si vacío"
+          />
+        </UFormField>
+
+        <UFormField
+          v-if="form.status === 'in_progress'"
+          :label="`Duración restante (${unitName})`"
+        >
+          <UInput
+            v-model.number="form.remaining_duration"
+            type="number"
+            :step="0.01"
+            :min="0"
+            placeholder="Re-estimación de lo que falta"
+          />
+        </UFormField>
 
         <UFormField :label="`Progreso: ${form.progress}%`">
           <input
