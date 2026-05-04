@@ -109,7 +109,7 @@ const todayOffset = computed<number | null>(() => {
 
           <div
             v-if="task.slack > 0"
-            class="absolute rounded border border-dashed top-1/2 -translate-y-1/2 border-slate-300"
+            class="absolute rounded border border-dashed top-1/2 -translate-y-1/2 border-slate-300 z-10"
             :style="{
               left: `${barLeft(task.es)}px`,
               width: `${barWidth(task.lf - task.es)}px`,
@@ -129,7 +129,7 @@ const todayOffset = computed<number | null>(() => {
           />
 
           <div
-            class="absolute rounded top-1/2 -translate-y-1/2 flex items-center px-2 text-[10px] font-medium text-white shadow-sm overflow-hidden"
+            class="absolute rounded top-1/2 -translate-y-1/2 flex items-center px-2 text-[10px] font-medium text-white shadow-sm overflow-hidden z-20"
             :class="task.isCritical ? 'bg-rose-500' : task.isNearCritical ? 'bg-amber-500' : 'bg-sky-500'"
             :style="{
               left: `${barLeft(task.es)}px`,

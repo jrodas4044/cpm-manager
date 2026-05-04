@@ -5,8 +5,8 @@ const props = defineProps<{
   tasks: CpmTask[]
   dependencies: TaskDependency[]
   totalDuration: number
-  plannedTotalDuration: number
-  durationDelta: number
+  plannedTotalDuration?: number
+  durationDelta?: number
   timeUnit: TimeUnit
   startDate?: string
 }>()
@@ -334,14 +334,14 @@ function showSpi(t: CpmTask): boolean {
         </span>
       </div>
       <div
-        v-if="durationDelta !== 0"
-        :class="['flex-1 rounded-md ring-1 px-2 py-1 flex items-center justify-between', durationDelta > 0 ? 'bg-rose-50 ring-rose-200' : 'bg-emerald-50 ring-emerald-200']"
+        v-if="(durationDelta ?? 0) !== 0"
+        :class="['flex-1 rounded-md ring-1 px-2 py-1 flex items-center justify-between', (durationDelta ?? 0) > 0 ? 'bg-rose-50 ring-rose-200' : 'bg-emerald-50 ring-emerald-200']"
       >
-        <span :class="['text-[9px] font-semibold uppercase tracking-wider', durationDelta > 0 ? 'text-rose-600' : 'text-emerald-600']">
+        <span :class="['text-[9px] font-semibold uppercase tracking-wider', (durationDelta ?? 0) > 0 ? 'text-rose-600' : 'text-emerald-600']">
           Δ Proyecto
         </span>
-        <span :class="['font-mono font-bold text-xs tabular-nums', durationDelta > 0 ? 'text-rose-700' : 'text-emerald-700']">
-          {{ durationDelta > 0 ? '+' : '' }}{{ durationDelta.toFixed(1) }}<span class="text-[9px] opacity-60 ml-0.5">{{ u }}</span>
+        <span :class="['font-mono font-bold text-xs tabular-nums', (durationDelta ?? 0) > 0 ? 'text-rose-700' : 'text-emerald-700']">
+          {{ (durationDelta ?? 0) > 0 ? '+' : '' }}{{ (durationDelta ?? 0).toFixed(1) }}<span class="text-[9px] opacity-60 ml-0.5">{{ u }}</span>
         </span>
       </div>
     </div>

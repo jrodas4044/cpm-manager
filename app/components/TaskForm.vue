@@ -119,6 +119,13 @@ function autoFillActualDurationIfNeeded() {
 function submit() {
   if (!form.name.trim() || !durationsValid.value) return
 
+  if (typeof form.actual_duration === 'number' && Number.isNaN(form.actual_duration)) {
+    form.actual_duration = null
+  }
+  if (typeof form.remaining_duration === 'number' && Number.isNaN(form.remaining_duration)) {
+    form.remaining_duration = null
+  }
+
   if (props.editing && detectCycle(props.editing.id, form.deps, props.dependencies)) {
     cycleError.value = 'Esa selección crea un ciclo de dependencias.'
     return

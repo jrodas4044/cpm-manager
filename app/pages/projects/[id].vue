@@ -87,6 +87,10 @@ async function handleSaved(taskData: Task, deps: string[]) {
         pessimistic_duration: taskData.pessimistic_duration,
         assignee: taskData.assignee,
         start_date: taskData.start_date,
+        actual_start: taskData.actual_start,
+        actual_finish: taskData.actual_finish,
+        actual_duration: taskData.actual_duration,
+        remaining_duration: taskData.remaining_duration,
         status: taskData.status,
         progress: taskData.progress,
       }, deps)
@@ -100,6 +104,10 @@ async function handleSaved(taskData: Task, deps: string[]) {
         pessimistic_duration: taskData.pessimistic_duration,
         assignee: taskData.assignee,
         start_date: taskData.start_date,
+        actual_start: taskData.actual_start,
+        actual_finish: taskData.actual_finish,
+        actual_duration: taskData.actual_duration,
+        remaining_duration: taskData.remaining_duration,
         status: taskData.status,
         progress: taskData.progress,
       }, deps)
