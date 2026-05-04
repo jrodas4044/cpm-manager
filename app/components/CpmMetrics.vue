@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { unitShort, unitPlural, formatRealDate, type CpmResult, type CpmTask, type Project, type TaskDependency } from '~/types'
 import { useMetrics } from '~/composables/useMetrics'
+import { useCharts } from '~/composables/useCharts'
+import SCurveChart from '~/components/charts/SCurveChart.vue'
+import SpiBarChart from '~/components/charts/SpiBarChart.vue'
+import DurationHistogram from '~/components/charts/DurationHistogram.vue'
 
 const props = defineProps<{
   cpm: CpmResult
@@ -18,6 +22,8 @@ const uPlural = computed(() => unitPlural(props.project?.time_unit ?? 'days'))
 const metrics = computed(() =>
   useMetrics(props.cpm, props.project, props.dependencies),
 )
+
+const charts = computed(() => useCharts(props.cpm, props.project))
 
 function fmt(n: number): string {
   return Number.isInteger(n) ? n.toString() : n.toFixed(2)
@@ -124,6 +130,34 @@ function startLabel(task: CpmTask): string {
         </div>
       </div>
     </div>
+
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="bg-white rounded-lg ring-1 ring-slate-200 overflow-hidden">
+        <header class="px-3 py-2 bg-slate-50 border-b border-slate-200">
+          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Curva S · Avance acumulado</h3>
+        </header>
+        <div class="p-3">
+          <SCurveChart :data="charts.sCurve" :unit-short-label="u" />
+        </div>
+      </div>
+      <div class="bg-white rounded-lg ring-1 ring-slate-200 overflow-hidden">
+        <header class="px-3 py-2 bg-slate-50 border-b border-slate-200">
+          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">SPI por tarea</h3>
+        </header>
+        <div class="p-3">
+          <SpiBarChart :data="charts.spi" />
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-lg ring-1 ring-slate-200 overflow-hidden">
+      <header class="px-3 py-2 bg-slate-50 border-b border-slate-200">
+        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Plan vs. Real · Tareas cerradas</h3>
+      </header>
+      <div class="p-3">
+        <DurationHistogram :data="charts.histogram" :unit-short-label="u" />
+      </div>
+    </section>
 
     <section v-if="metrics.delayedTasks.length > 0" class="bg-white rounded-lg ring-1 ring-slate-200 overflow-hidden">
       <header class="px-3 py-2 bg-rose-50 border-b border-rose-100 flex items-center gap-2">
