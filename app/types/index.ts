@@ -28,6 +28,8 @@ export interface Task {
   start_date?: string
   actual_start?: string
   actual_finish?: string
+  actual_duration?: number
+  remaining_duration?: number
   status: 'pending' | 'in_progress' | 'completed'
   progress: number
   created_at: string
