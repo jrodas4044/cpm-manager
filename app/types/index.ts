@@ -114,6 +114,21 @@ export interface CpmResult {
   durationDelta: number
 }
 
+export interface ProjectMetrics {
+  plannedFinishDate: Date | null
+  effectiveFinishDate: Date | null
+  durationDelta: number
+  globalProgress: number          // 0..100, weighted by duration
+  averageSpi: number              // weighted, excluding not_started/done; 1 if no active tasks
+  delayedCount: number
+  criticalCount: number
+  totalCount: number
+  delayedTasks: CpmTask[]         // sorted by slackConsumed desc
+  upcomingTasks: CpmTask[]        // up to 5
+  deviatedClosedTasks: CpmTask[]  // sorted by |duration - plannedDuration| desc
+  criticalPathLabel: string       // "A → B → D" or "—"
+}
+
 export const NEAR_CRITICAL_THRESHOLD = 2
 
 /**
