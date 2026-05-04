@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { unitShort, unitPlural, offsetToDate, formatRealDate, type Task, type TaskDependency, type CpmTask, type TimeUnit } from '~/types'
+import { unitShort, unitPlural, offsetToDate, formatRealDate, type Task, type TaskDependency, type CpmTask, type TimeUnit, type TrackingStatus } from '~/types'
 
 const props = defineProps<{
   tasks: CpmTask[]
@@ -23,7 +23,7 @@ defineEmits<{
 const u = computed(() => unitShort(props.timeUnit))
 const uPlural = computed(() => unitPlural(props.timeUnit))
 
-type FilterKey = 'all' | 'critical' | 'in_progress'
+type FilterKey = 'all' | 'critical' | 'in_progress' | 'delayed'
 const filter = ref<FilterKey>('all')
 const search = ref('')
 const expanded = ref<Set<string>>(new Set())
@@ -40,22 +40,34 @@ const statusConfig: Record<Task['status'], { label: string; dot: string; stripe:
   completed:   { label: 'Completada',  dot: 'bg-emerald-500', stripe: 'bg-emerald-500', text: 'text-emerald-700' },
 }
 
+const trackingConfig: Record<TrackingStatus, { label: string; bg: string; text: string; ring: string }> = {
+  not_started:    { label: 'Sin iniciar',     bg: 'bg-slate-100',   text: 'text-slate-600',   ring: 'ring-slate-200' },
+  on_track:       { label: 'A tiempo',        bg: 'bg-emerald-50',  text: 'text-emerald-700', ring: 'ring-emerald-200' },
+  ahead:          { label: 'Adelantado',      bg: 'bg-sky-50',      text: 'text-sky-700',     ring: 'ring-sky-200' },
+  minor_delay:    { label: 'Atraso leve',     bg: 'bg-amber-50',    text: 'text-amber-700',   ring: 'ring-amber-200' },
+  critical_delay: { label: 'Atraso crítico',  bg: 'bg-rose-50',     text: 'text-rose-700',    ring: 'ring-rose-200' },
+  done:           { label: 'Completada',      bg: 'bg-emerald-50',  text: 'text-emerald-700', ring: 'ring-emerald-200' },
+}
+
 const counts = computed(() => ({
   all: props.tasks.length,
   critical: props.tasks.filter(t => t.isCritical).length,
   in_progress: props.tasks.filter(t => t.status === 'in_progress').length,
+  delayed: props.tasks.filter(t => t.trackingStatus === 'minor_delay' || t.trackingStatus === 'critical_delay').length,
 }))
 
 const filterTabs = computed(() => [
   { key: 'all' as FilterKey, label: 'Todas', count: counts.value.all },
   { key: 'critical' as FilterKey, label: 'Críticas', count: counts.value.critical },
   { key: 'in_progress' as FilterKey, label: 'En curso', count: counts.value.in_progress },
+  { key: 'delayed' as FilterKey, label: 'Atrasadas', count: counts.value.delayed },
 ])
 
 const visibleTasks = computed(() => {
   let list = props.tasks
   if (filter.value === 'critical') list = list.filter(t => t.isCritical)
   else if (filter.value === 'in_progress') list = list.filter(t => t.status === 'in_progress')
+  else if (filter.value === 'delayed') list = list.filter(t => t.trackingStatus === 'minor_delay' || t.trackingStatus === 'critical_delay')
   const q = search.value.trim().toLowerCase()
   if (q) list = list.filter(t => t.name.toLowerCase().includes(q) || (t.assignee ?? '').toLowerCase().includes(q))
   return list
@@ -73,6 +85,24 @@ function initials(name: string): string {
 
 function fmt(n: number): string {
   return Number.isInteger(n) ? n.toString() : n.toFixed(2)
+}
+
+function trackingLabel(t: CpmTask): string {
+  const cfg = trackingConfig[t.trackingStatus]
+  if (t.trackingStatus === 'minor_delay' || t.trackingStatus === 'critical_delay') {
+    return `${cfg.label} · ${fmt(Math.abs(t.delayUnits))}${u.value}`
+  }
+  return cfg.label
+}
+
+function spiColor(spi: number): string {
+  if (spi >= 0.95) return 'text-emerald-700'
+  if (spi >= 0.85) return 'text-amber-700'
+  return 'text-rose-700'
+}
+
+function showSpi(t: CpmTask): boolean {
+  return t.trackingStatus !== 'not_started' && t.trackingStatus !== 'done'
 }
 </script>
 
@@ -112,7 +142,9 @@ function fmt(n: number): string {
             filter === tab.key
               ? tab.key === 'critical'
                 ? 'bg-rose-500 text-white'
-                : 'bg-slate-900 text-white'
+                : tab.key === 'delayed'
+                  ? 'bg-amber-500 text-white'
+                  : 'bg-slate-900 text-white'
               : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
           ]"
           @click="filter = tab.key"
@@ -193,10 +225,18 @@ function fmt(n: number): string {
 
         <div v-if="expanded.has(task.id)" class="pl-2.5 pr-2 pb-2 border-t border-slate-100 pt-1.5 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
-            <span :class="['inline-flex items-center gap-1 text-[10px] font-semibold', statusConfig[task.status].text]">
-              <span :class="['w-1.5 h-1.5 rounded-full', statusConfig[task.status].dot]" />
-              {{ statusConfig[task.status].label }}
-            </span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span :class="['inline-flex items-center gap-1 text-[10px] font-semibold', statusConfig[task.status].text]">
+                <span :class="['w-1.5 h-1.5 rounded-full', statusConfig[task.status].dot]" />
+                {{ statusConfig[task.status].label }}
+              </span>
+              <span :class="['inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded ring-1', trackingConfig[task.trackingStatus].bg, trackingConfig[task.trackingStatus].text, trackingConfig[task.trackingStatus].ring]">
+                {{ trackingLabel(task) }}
+              </span>
+              <span v-if="showSpi(task)" :class="['font-mono text-[10px] font-bold tabular-nums', spiColor(task.spi)]" title="Schedule Performance Index (Earned Value)">
+                SPI {{ task.spi.toFixed(2) }}
+              </span>
+            </div>
             <div class="flex items-center gap-0.5">
               <button type="button" class="p-1 rounded text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 transition" title="Editar" @click.stop="$emit('edit', task)">
                 <UIcon name="i-heroicons-pencil-square" class="w-3.5 h-3.5" />
