@@ -231,10 +231,12 @@ function showSpi(t: CpmTask): boolean {
             {{ task.name }}
           </span>
 
-          <UIcon v-if="task.isCritical" name="i-heroicons-fire" class="w-3 h-3 text-rose-500 flex-shrink-0" />
+          <span class="w-3 flex-shrink-0 inline-flex justify-center">
+            <UIcon v-if="task.isCritical" name="i-heroicons-fire" class="w-3 h-3 text-rose-500" />
+          </span>
 
           <span
-            class="inline-flex items-center gap-0.5 font-mono text-[10px] font-bold text-slate-700 tabular-nums flex-shrink-0"
+            class="inline-flex items-center gap-0.5 font-mono text-[10px] font-bold text-slate-700 tabular-nums flex-shrink-0 min-w-[58px] justify-end"
             :title="`Tiempo de trabajo: ${fmt(task.duration)}${u}`"
           >
             <UIcon name="i-heroicons-clock" class="w-2.5 h-2.5 text-slate-400" />
@@ -244,7 +246,7 @@ function showSpi(t: CpmTask): boolean {
 
           <span
             :class="[
-              'inline-flex items-center font-mono text-[10px] font-bold tabular-nums px-1 rounded flex-shrink-0',
+              'inline-flex items-center font-mono text-[10px] font-bold tabular-nums px-1 rounded flex-shrink-0 min-w-[68px] justify-end',
               task.isCritical ? 'bg-rose-100 text-rose-700'
                 : task.isNearCritical ? 'bg-amber-100 text-amber-700'
                 : 'bg-emerald-100 text-emerald-700'
