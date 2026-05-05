@@ -195,6 +195,19 @@ function showSpi(t: CpmTask): boolean {
       Sin coincidencias
     </div>
 
+    <div v-if="visibleTasks.length > 0" class="flex items-center justify-end pr-1.5 pb-1 mb-0.5 border-b border-slate-200/70">
+      <div class="grid grid-cols-2 gap-1 w-[150px] text-[9px] uppercase tracking-wider font-semibold text-slate-400">
+        <div class="flex items-center justify-center gap-1">
+          <UIcon name="i-heroicons-clock" class="w-2.5 h-2.5" />
+          Trabajo
+        </div>
+        <div class="flex items-center justify-center gap-1">
+          <UIcon name="i-heroicons-arrows-pointing-out" class="w-2.5 h-2.5" />
+          Margen
+        </div>
+      </div>
+    </div>
+
     <div v-else class="space-y-1 overflow-y-auto flex-1 py-1.5 px-0.5 -mx-0.5">
       <div
         v-for="task in visibleTasks"
@@ -227,33 +240,30 @@ function showSpi(t: CpmTask): boolean {
 
           <div class="grid grid-cols-2 gap-1 flex-shrink-0 w-[150px]">
             <div
-              class="flex flex-col items-center justify-center px-1.5 py-0.5 rounded bg-slate-50 ring-1 ring-slate-100"
+              class="flex items-center justify-center gap-1 px-1.5 py-1 rounded bg-slate-50 ring-1 ring-slate-100"
               :title="`Tiempo de trabajo: ${fmt(task.duration)}${u}`"
             >
-              <div class="flex items-center gap-0.5 text-[9px] text-slate-400 uppercase tracking-wider font-semibold">
-                <UIcon name="i-heroicons-clock" class="w-2 h-2" />
-                Trabajo
-              </div>
-              <div class="font-mono text-[11px] font-bold text-slate-700 tabular-nums leading-tight">
+              <UIcon name="i-heroicons-clock" class="w-2.5 h-2.5 text-slate-400 flex-shrink-0" />
+              <span class="font-mono text-[11px] font-bold text-slate-700 tabular-nums leading-none">
                 {{ fmt(task.duration) }}{{ u }}
-              </div>
+              </span>
             </div>
             <div
               :class="[
-                'flex flex-col items-center justify-center px-1.5 py-0.5 rounded ring-1',
+                'flex items-center justify-center gap-1 px-1.5 py-1 rounded ring-1',
                 task.isCritical ? 'bg-rose-50 ring-rose-200'
                   : task.isNearCritical ? 'bg-amber-50 ring-amber-200'
                   : 'bg-emerald-50 ring-emerald-200'
               ]"
               :title="`Margen disponible: ${fmtSlackLong(task.slack)} (sin afectar el cronograma) · Margen libre: ${fmtSlackLong(task.freeSlack)} (sin afectar la siguiente tarea)`"
             >
-              <div :class="['flex items-center gap-0.5 text-[9px] uppercase tracking-wider font-semibold', task.isCritical ? 'text-rose-500' : task.isNearCritical ? 'text-amber-600' : 'text-emerald-600']">
-                <UIcon name="i-heroicons-arrows-pointing-out" class="w-2 h-2" />
-                Margen
-              </div>
-              <div :class="['font-mono text-[11px] font-bold tabular-nums leading-tight', task.isCritical ? 'text-rose-700' : task.isNearCritical ? 'text-amber-700' : 'text-emerald-700']">
+              <UIcon
+                name="i-heroicons-arrows-pointing-out"
+                :class="['w-2.5 h-2.5 flex-shrink-0', task.isCritical ? 'text-rose-500' : task.isNearCritical ? 'text-amber-600' : 'text-emerald-600']"
+              />
+              <span :class="['font-mono text-[11px] font-bold tabular-nums leading-none', task.isCritical ? 'text-rose-700' : task.isNearCritical ? 'text-amber-700' : 'text-emerald-700']">
                 {{ fmtSlack(task.slack) }}
-              </div>
+              </span>
             </div>
           </div>
 
