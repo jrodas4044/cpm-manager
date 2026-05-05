@@ -3,6 +3,8 @@ import {
   effectiveDuration,
   NEAR_CRITICAL_THRESHOLD,
   computeTracking,
+  parseISODate,
+  unitsBetween,
   type Task,
   type TaskDependency,
   type CpmTask,
@@ -26,13 +28,16 @@ function runCpmPass(
   successors: Map<string, string[]>,
   sorted: string[],
   durationFor: (taskId: string) => number,
+  earliestStartByTaskId: Map<string, number>,
 ): PassResult {
   const durations = new Map<string, number>(tasks.map(t => [t.id, durationFor(t.id)]))
   const es = new Map<string, number>()
   const ef = new Map<string, number>()
   for (const id of sorted) {
     const preds = predecessors.get(id)!
-    const start = preds.length === 0 ? 0 : Math.max(...preds.map(p => ef.get(p)!))
+    const fromPreds = preds.length === 0 ? 0 : Math.max(...preds.map(p => ef.get(p)!))
+    const constraint = earliestStartByTaskId.get(id) ?? 0
+    const start = Math.max(fromPreds, constraint)
     es.set(id, start)
     ef.set(id, start + durations.get(id)!)
   }
@@ -107,11 +112,29 @@ export function useCpm(
     }
   }
 
+  // Build per-task earliest-start constraints from task.start_date.
+  // Ignored when project.start_date is missing or task.start_date is missing/invalid.
+  const earliestStartByTaskId = new Map<string, number>()
+  if (projectStart) {
+    const projDate = parseISODate(projectStart)
+    if (projDate) {
+      for (const t of tasks) {
+        if (!t.start_date) continue
+        const tDate = parseISODate(t.start_date)
+        if (!tDate) continue
+        const offset = unitsBetween(tDate, projDate, unit)
+        if (offset > 0) earliestStartByTaskId.set(t.id, offset)
+      }
+    }
+  }
+
   const planPass = runCpmPass(tasks, predecessors, successors, sorted, id =>
     pertDuration(taskMap.get(id)!),
+    earliestStartByTaskId,
   )
   const effPass = runCpmPass(tasks, predecessors, successors, sorted, id =>
     effectiveDuration(taskMap.get(id)!, today, unit),
+    earliestStartByTaskId,
   )
 
   const cpmTasks: CpmTask[] = tasks.map(t => {

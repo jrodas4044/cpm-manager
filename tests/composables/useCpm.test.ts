@@ -142,6 +142,36 @@ describe('useCpm', () => {
     expect(result.plannedTotalDuration).toBe(8)
     expect(result.durationDelta).toBeCloseTo(6)
   })
+
+  it('start_date constraint: tarea con start_date futuro empuja la cadena descendente', () => {
+    // Project starts 2026-05-01, unit days. Task A duration 3, no constraint.
+    // Task B duration 5, depends on A, with start_date = 2026-05-10 (offset 9 days).
+    // Without constraint: A at 0..3, B at 3..8 → totalDuration=8.
+    // With constraint: A at 0..3, B at max(3, 9)=9..14 → totalDuration=14.
+    const a: Task = { ...task('a', 3) }
+    const b: Task = { ...task('b', 5), start_date: '2026-05-10' }
+    const result = useCpm([a, b], [dep('b', 'a')], { projectStart: '2026-05-01', unit: 'days' })
+    expect(result.totalDuration).toBe(14)
+    expect(result.tasks.find(t => t.id === 'b')!.es).toBe(9)
+    expect(result.tasks.find(t => t.id === 'b')!.ef).toBe(14)
+  })
+
+  it('start_date constraint: ignorada cuando project.start_date falta', () => {
+    const a: Task = { ...task('a', 3) }
+    const b: Task = { ...task('b', 5), start_date: '2026-05-10' }
+    const result = useCpm([a, b], [dep('b', 'a')], { unit: 'days' })  // no projectStart
+    expect(result.totalDuration).toBe(8)  // como antes
+  })
+
+  it('start_date constraint: predecesoras ganan si terminan después del constraint', () => {
+    // A duration 10, no constraint. B duration 3, depends on A, start_date 2026-05-05 (offset 4).
+    // Predecessor EF=10 > constraint=4 → ES of B is 10, EF=13.
+    const a: Task = { ...task('a', 10) }
+    const b: Task = { ...task('b', 3), start_date: '2026-05-05' }
+    const result = useCpm([a, b], [dep('b', 'a')], { projectStart: '2026-05-01', unit: 'days' })
+    expect(result.tasks.find(t => t.id === 'b')!.es).toBe(10)
+    expect(result.totalDuration).toBe(13)
+  })
 })
 
 describe('PERT statistics', () => {
