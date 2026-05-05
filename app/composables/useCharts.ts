@@ -6,7 +6,7 @@ import {
   type ChartsData,
   type SCurveSeries,
   type SpiSeries,
-  type HistogramSeries,
+  type DistributionSeries,
 } from '~/types'
 
 const SPI_GREEN = '#10b981'
@@ -93,21 +93,35 @@ function buildSpi(cpm: CpmResult): SpiSeries {
   }
 }
 
-function buildHistogram(cpm: CpmResult): HistogramSeries {
-  const closed = cpm.tasks
-    .filter(t =>
-      t.status === 'completed'
+function buildDistribution(cpm: CpmResult): DistributionSeries {
+  const eligible = cpm.tasks.filter(
+    t => t.status === 'completed'
       && t.actual_duration != null
+      && t.plannedDuration > 0
       && Math.abs(t.duration - t.plannedDuration) > 0.01,
-    )
-    .sort((a, b) =>
-      Math.abs(b.duration - b.plannedDuration) - Math.abs(a.duration - a.plannedDuration),
-    )
+  )
+
+  const bucketLabels = ['< −20%', '−20..−10%', '−10..0%', '0..+10%', '+10..+20%', '> +20%']
+  const bucketColors = ['#059669', '#10b981', '#6ee7b7', '#fbbf24', '#f59e0b', '#e11d48']
+  const bucketCounts = [0, 0, 0, 0, 0, 0]
+
+  for (const t of eligible) {
+    const pct = ((t.duration - t.plannedDuration) / t.plannedDuration) * 100
+    let idx: number
+    if (pct < -20) idx = 0
+    else if (pct < -10) idx = 1
+    else if (pct <= 0) idx = 2
+    else if (pct <= 10) idx = 3
+    else if (pct <= 20) idx = 4
+    else idx = 5
+    bucketCounts[idx]++
+  }
+
   return {
-    taskNames: closed.map(t => t.name),
-    plannedDurations: closed.map(t => t.plannedDuration),
-    actualDurations: closed.map(t => t.duration),
-    realColors: closed.map(t => t.duration > t.plannedDuration ? SPI_RED : SPI_GREEN),
+    bucketLabels,
+    bucketCounts,
+    bucketColors,
+    totalTasks: eligible.length,
   }
 }
 
@@ -115,6 +129,6 @@ export function useCharts(cpm: CpmResult, project: Project | null): ChartsData {
   return {
     sCurve: buildSCurve(cpm, project),
     spi: buildSpi(cpm),
-    histogram: buildHistogram(cpm),
+    distribution: buildDistribution(cpm),
   }
 }

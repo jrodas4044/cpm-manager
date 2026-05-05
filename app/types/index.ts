@@ -143,17 +143,17 @@ export interface SpiSeries {
   colors: string[]
 }
 
-export interface HistogramSeries {
-  taskNames: string[]
-  plannedDurations: number[]
-  actualDurations: number[]
-  realColors: string[]
+export interface DistributionSeries {
+  bucketLabels: string[]
+  bucketCounts: number[]
+  bucketColors: string[]
+  totalTasks: number
 }
 
 export interface ChartsData {
   sCurve: SCurveSeries
   spi: SpiSeries
-  histogram: HistogramSeries
+  distribution: DistributionSeries
 }
 
 export const NEAR_CRITICAL_THRESHOLD = 2

@@ -38,7 +38,7 @@ describe('useCharts', () => {
     expect(c.sCurve.effectiveSeries).toEqual([])
     expect(c.sCurve.todayOffset).toBeNull()
     expect(c.spi.taskNames).toEqual([])
-    expect(c.histogram.taskNames).toEqual([])
+    expect(c.distribution.totalTasks).toBe(0)
   })
 
   it('curva S: labels tiene 31 puntos cubriendo 0..totalRange', () => {
@@ -132,46 +132,97 @@ describe('useCharts', () => {
     expect(c.spi.colors).toEqual(['#f59e0b', '#10b981'])
   })
 
-  it('Histogram: ignora completed sin actual_duration', () => {
-    const tasks = [
-      baseTask({ id: 'a', name: 'a', status: 'completed', progress: 100 }),
-      baseTask({ id: 'b', name: 'b', status: 'completed', progress: 100, actual_duration: 8 }),
-    ]
-    const cpm = useCpm(tasks, [])
+  it('Distribution: proyecto vacío → totalTasks=0 y todos los buckets en 0', () => {
+    const cpm = useCpm([], [])
     const c = useCharts(cpm, project())
-    expect(c.histogram.taskNames).toEqual(['b'])
+    expect(c.distribution.totalTasks).toBe(0)
+    expect(c.distribution.bucketCounts).toEqual([0, 0, 0, 0, 0, 0])
+    expect(c.distribution.bucketLabels).toHaveLength(6)
+    expect(c.distribution.bucketColors).toHaveLength(6)
   })
 
-  it('Histogram: ignora desviaciones < 0.01', () => {
+  it('Distribution: tarea con +15% cae en bucket 4 (+10..+20%)', () => {
     const tasks = [
-      baseTask({ id: 'a', name: 'a', status: 'completed', progress: 100, actual_duration: 5.005 }),
-      baseTask({ id: 'b', name: 'b', status: 'completed', progress: 100, actual_duration: 6 }),
+      // plan 5, real 5.75 → +15%
+      baseTask({ id: 'a', name: 'a', status: 'completed', progress: 100, actual_duration: 5.75 }),
     ]
     const cpm = useCpm(tasks, [])
     const c = useCharts(cpm, project())
-    expect(c.histogram.taskNames).toEqual(['b'])
+    expect(c.distribution.bucketCounts).toEqual([0, 0, 0, 0, 1, 0])
+    expect(c.distribution.totalTasks).toBe(1)
   })
 
-  it('Histogram: ordenadas por |delta| desc', () => {
+  it('Distribution: bordes exactos asignan al bucket "más bajo"', () => {
+    // Cada tarea con su porcentaje exacto. plan=5, real ajustado.
+    // -20%: real=4 → bucket 1
+    // -10%: real=4.5 → bucket 2
+    // +10%: real=5.5 → bucket 3
+    // +20%: real=6 → bucket 4
     const tasks = [
-      baseTask({ id: 'a', name: 'a', status: 'completed', progress: 100, actual_duration: 7 }),
-      baseTask({ id: 'b', name: 'b', status: 'completed', progress: 100, actual_duration: 9 }),
-      baseTask({ id: 'c', name: 'c', status: 'completed', progress: 100, actual_duration: 4 }),
+      baseTask({ id: 'a', name: 'a', status: 'completed', progress: 100, actual_duration: 4 }),
+      baseTask({ id: 'b', name: 'b', status: 'completed', progress: 100, actual_duration: 4.5 }),
+      baseTask({ id: 'c', name: 'c', status: 'completed', progress: 100, actual_duration: 5.5 }),
+      baseTask({ id: 'd', name: 'd', status: 'completed', progress: 100, actual_duration: 6 }),
     ]
     const cpm = useCpm(tasks, [])
     const c = useCharts(cpm, project())
-    expect(c.histogram.taskNames).toEqual(['b', 'a', 'c'])
+    expect(c.distribution.bucketCounts).toEqual([0, 1, 1, 1, 1, 0])
+    expect(c.distribution.totalTasks).toBe(4)
   })
 
-  it('Histogram: realColors rojo si real > plan, verde si <', () => {
+  it('Distribution: distribución mixta', () => {
+    // Varios percentages distribuidos en distintos buckets:
+    //  -25% (bucket 0): plan=10, real=7.5
+    //  -15% (bucket 1): plan=10, real=8.5
+    //  -5%  (bucket 2): plan=10, real=9.5
+    //  +5%  (bucket 3): plan=10, real=10.5
+    //  +15% (bucket 4): plan=10, real=11.5
+    //  +25% (bucket 5): plan=10, real=12.5
+    const t = (id: string, real: number): Task => ({
+      ...baseTask({
+        id, name: id,
+        optimistic_duration: 10, most_likely_duration: 10, pessimistic_duration: 10,
+        status: 'completed', progress: 100,
+      }),
+      actual_duration: real,
+    })
+    const tasks = [t('a', 7.5), t('b', 8.5), t('c', 9.5), t('d', 10.5), t('e', 11.5), t('f', 12.5)]
+    const cpm = useCpm(tasks, [])
+    const c = useCharts(cpm, project())
+    expect(c.distribution.bucketCounts).toEqual([1, 1, 1, 1, 1, 1])
+    expect(c.distribution.totalTasks).toBe(6)
+  })
+
+  it('Distribution: -10.001% cae en bucket 1, -9.999% en bucket 2', () => {
+    // plan=1000, real=899.99 → -10.001%
+    // plan=1000, real=900.01 → -9.999%
     const tasks = [
-      baseTask({ id: 'a', name: 'a', status: 'completed', progress: 100, actual_duration: 8 }),
-      baseTask({ id: 'b', name: 'b', status: 'completed', progress: 100, actual_duration: 3 }),
+      {
+        ...baseTask({ id: 'a', name: 'a',
+          optimistic_duration: 1000, most_likely_duration: 1000, pessimistic_duration: 1000,
+          status: 'completed', progress: 100,
+        }),
+        actual_duration: 899.99,
+      } as Task,
+      {
+        ...baseTask({ id: 'b', name: 'b',
+          optimistic_duration: 1000, most_likely_duration: 1000, pessimistic_duration: 1000,
+          status: 'completed', progress: 100,
+        }),
+        actual_duration: 900.01,
+      } as Task,
     ]
     const cpm = useCpm(tasks, [])
     const c = useCharts(cpm, project())
-    expect(c.histogram.realColors).toEqual(['#e11d48', '#10b981'])
-    expect(c.histogram.plannedDurations).toEqual([5, 5])
-    expect(c.histogram.actualDurations).toEqual([8, 3])
+    // bucket 1 (-20..-10) and bucket 2 (-10..0)
+    expect(c.distribution.bucketCounts).toEqual([0, 1, 1, 0, 0, 0])
+  })
+
+  it('Distribution: arrays siempre tienen length 6', () => {
+    const cpm = useCpm([], [])
+    const c = useCharts(cpm, project())
+    expect(c.distribution.bucketLabels).toHaveLength(6)
+    expect(c.distribution.bucketColors).toHaveLength(6)
+    expect(c.distribution.bucketCounts).toHaveLength(6)
   })
 })

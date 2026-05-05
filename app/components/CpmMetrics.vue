@@ -4,7 +4,7 @@ import { useMetrics } from '~/composables/useMetrics'
 import { useCharts } from '~/composables/useCharts'
 import SCurveChart from '~/components/charts/SCurveChart.vue'
 import SpiBarChart from '~/components/charts/SpiBarChart.vue'
-import DurationHistogram from '~/components/charts/DurationHistogram.vue'
+import DurationDistribution from '~/components/charts/DurationDistribution.vue'
 
 const props = defineProps<{
   cpm: CpmResult
@@ -152,10 +152,10 @@ function startLabel(task: CpmTask): string {
 
     <section class="bg-white rounded-lg ring-1 ring-slate-200 overflow-hidden">
       <header class="px-3 py-2 bg-slate-50 border-b border-slate-200">
-        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Plan vs. Real · Tareas cerradas</h3>
+        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Distribución de desviaciones · Tareas cerradas</h3>
       </header>
       <div class="p-3">
-        <DurationHistogram :data="charts.histogram" :unit-short-label="u" />
+        <DurationDistribution :data="charts.distribution" />
       </div>
     </section>
 
