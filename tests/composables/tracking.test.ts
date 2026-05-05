@@ -101,4 +101,30 @@ describe('computeTracking', () => {
     expect(out.expectedProgress).toBe(100)
     expect(out.trackingStatus).toBe('minor_delay')
   })
+
+  it('not_started: actual_start futuro (reagendada para después)', () => {
+    // hoy = 2026-05-06, actual_start = 2026-05-13 (futuro)
+    // antes este caso devolvía on_track o ahead; ahora debe ser not_started
+    const out = computeTracking({
+      ...base,
+      status: 'in_progress',
+      progress: 30,
+      actual_start: '2026-05-13',
+      today: day('2026-05-06'),
+    })
+    expect(out.trackingStatus).toBe('not_started')
+    expect(out.expectedProgress).toBe(0)
+    expect(out.delayUnits).toBe(0)
+  })
+
+  it('not_started: pending con actual_start futuro (reagendada para después)', () => {
+    const out = computeTracking({
+      ...base,
+      status: 'pending',
+      progress: 0,
+      actual_start: '2026-05-13',
+      today: day('2026-05-06'),
+    })
+    expect(out.trackingStatus).toBe('not_started')
+  })
 })

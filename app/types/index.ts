@@ -286,10 +286,8 @@ export function computeTracking(input: TrackingInput): TrackingOutput {
   }
 
   const elapsed = unitsBetween(today, referenceStart, unit)
-  const rawExpected = duration > 0 ? (elapsed / duration) * 100 : 0
-  const expectedProgress = Math.max(0, Math.min(100, rawExpected))
 
-  if (status === 'pending' && !actual_start && elapsed < 0) {
+  if (elapsed < 0) {
     return {
       expectedProgress: 0,
       progressDelta: -progress,
@@ -299,6 +297,9 @@ export function computeTracking(input: TrackingInput): TrackingOutput {
       trackingStatus: 'not_started',
     }
   }
+
+  const rawExpected = duration > 0 ? (elapsed / duration) * 100 : 0
+  const expectedProgress = Math.max(0, Math.min(100, rawExpected))
 
   const progressDelta = expectedProgress - progress
   const delayUnits = (progressDelta / 100) * duration
