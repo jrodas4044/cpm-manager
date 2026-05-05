@@ -157,16 +157,6 @@ function showSpi(t: CpmTask): boolean {
         />
       </div>
 
-      <div class="flex items-center justify-end gap-3 text-[9px] text-slate-400 mb-1">
-        <span class="inline-flex items-center gap-0.5">
-          <UIcon name="i-heroicons-clock" class="w-2.5 h-2.5" />
-          <span class="font-semibold">trab.</span> = trabajo
-        </span>
-        <span class="inline-flex items-center gap-0.5">
-          <UIcon name="i-heroicons-arrows-pointing-out" class="w-2.5 h-2.5" />
-          <span class="font-semibold">marg.</span> = margen
-        </span>
-      </div>
 
       <div class="flex items-center gap-1">
         <button
@@ -235,28 +225,37 @@ function showSpi(t: CpmTask): boolean {
             <UIcon v-if="task.isCritical" name="i-heroicons-fire" class="w-3 h-3 text-rose-500" />
           </span>
 
-          <span
-            class="inline-flex items-center gap-0.5 font-mono text-[10px] font-bold text-slate-700 tabular-nums flex-shrink-0 min-w-[58px] justify-end"
-            :title="`Tiempo de trabajo: ${fmt(task.duration)}${u}`"
-          >
-            <UIcon name="i-heroicons-clock" class="w-2.5 h-2.5 text-slate-400" />
-            {{ fmt(task.duration) }}{{ u }}
-            <span class="text-[9px] font-normal text-slate-400 ml-0.5">trab.</span>
-          </span>
-
-          <span
-            :class="[
-              'inline-flex items-center font-mono text-[10px] font-bold tabular-nums px-1 rounded flex-shrink-0 min-w-[68px] justify-end',
-              task.isCritical ? 'bg-rose-100 text-rose-700'
-                : task.isNearCritical ? 'bg-amber-100 text-amber-700'
-                : 'bg-emerald-100 text-emerald-700'
-            ]"
-            :title="`Margen disponible: ${fmtSlackLong(task.slack)} (sin afectar el cronograma) · Margen libre: ${fmtSlackLong(task.freeSlack)} (sin afectar la siguiente tarea)`"
-          >
-            <UIcon name="i-heroicons-arrows-pointing-out" class="w-2.5 h-2.5 mr-0.5 opacity-70" />
-            {{ fmtSlack(task.slack) }}
-            <span class="text-[9px] font-normal opacity-60 ml-0.5">marg.</span>
-          </span>
+          <div class="grid grid-cols-2 gap-1 flex-shrink-0 w-[150px]">
+            <div
+              class="flex flex-col items-center justify-center px-1.5 py-0.5 rounded bg-slate-50 ring-1 ring-slate-100"
+              :title="`Tiempo de trabajo: ${fmt(task.duration)}${u}`"
+            >
+              <div class="flex items-center gap-0.5 text-[9px] text-slate-400 uppercase tracking-wider font-semibold">
+                <UIcon name="i-heroicons-clock" class="w-2 h-2" />
+                Trabajo
+              </div>
+              <div class="font-mono text-[11px] font-bold text-slate-700 tabular-nums leading-tight">
+                {{ fmt(task.duration) }}{{ u }}
+              </div>
+            </div>
+            <div
+              :class="[
+                'flex flex-col items-center justify-center px-1.5 py-0.5 rounded ring-1',
+                task.isCritical ? 'bg-rose-50 ring-rose-200'
+                  : task.isNearCritical ? 'bg-amber-50 ring-amber-200'
+                  : 'bg-emerald-50 ring-emerald-200'
+              ]"
+              :title="`Margen disponible: ${fmtSlackLong(task.slack)} (sin afectar el cronograma) · Margen libre: ${fmtSlackLong(task.freeSlack)} (sin afectar la siguiente tarea)`"
+            >
+              <div :class="['flex items-center gap-0.5 text-[9px] uppercase tracking-wider font-semibold', task.isCritical ? 'text-rose-500' : task.isNearCritical ? 'text-amber-600' : 'text-emerald-600']">
+                <UIcon name="i-heroicons-arrows-pointing-out" class="w-2 h-2" />
+                Margen
+              </div>
+              <div :class="['font-mono text-[11px] font-bold tabular-nums leading-tight', task.isCritical ? 'text-rose-700' : task.isNearCritical ? 'text-amber-700' : 'text-emerald-700']">
+                {{ fmtSlack(task.slack) }}
+              </div>
+            </div>
+          </div>
 
           <UIcon
             :name="expanded.has(task.id) ? 'i-heroicons-chevron-up' : 'i-heroicons-chevron-down'"
