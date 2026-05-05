@@ -89,6 +89,29 @@ function fmt(n: number): string {
   return Number.isInteger(n) ? n.toString() : n.toFixed(2)
 }
 
+/**
+ * Format a slack/duration value with a unit-aware rendering:
+ * when the project unit is 'hours' and the value exceeds 24h, display as
+ * calendar days (e.g., 286.67h → "11.9d") for readability. Otherwise use
+ * the project's unit verbatim.
+ */
+function fmtSlack(value: number): string {
+  if (props.timeUnit === 'hours' && Math.abs(value) >= 24) {
+    return `${(value / 24).toFixed(1)}d`
+  }
+  return `${fmt(value)}${u.value}`
+}
+
+/**
+ * Long-form for tooltip: "286.67h ≈ 11.9d" when conversion applies.
+ */
+function fmtSlackLong(value: number): string {
+  if (props.timeUnit === 'hours' && Math.abs(value) >= 24) {
+    return `${fmt(value)}${u.value} ≈ ${(value / 24).toFixed(1)}d`
+  }
+  return `${fmt(value)}${u.value}`
+}
+
 function trackingLabel(t: CpmTask): string {
   const cfg = trackingConfig[t.trackingStatus]
   if (t.trackingStatus === 'minor_delay' || t.trackingStatus === 'critical_delay') {
@@ -210,9 +233,9 @@ function showSpi(t: CpmTask): boolean {
                 : task.isNearCritical ? 'bg-amber-100 text-amber-700'
                 : 'bg-emerald-100 text-emerald-700'
             ]"
-            :title="`Holgura total: ${fmt(task.slack)}${u} · Holgura libre: ${fmt(task.freeSlack)}${u}`"
+            :title="`Holgura total: ${fmtSlackLong(task.slack)} · Holgura libre: ${fmtSlackLong(task.freeSlack)}`"
           >
-            {{ fmt(task.slack) }}{{ u }}
+            {{ fmtSlack(task.slack) }}
           </span>
 
           <UIcon
@@ -297,7 +320,7 @@ function showSpi(t: CpmTask): boolean {
           <div class="grid grid-cols-2 gap-1.5 text-[10px]">
             <div class="px-1.5 py-1 rounded bg-slate-50 ring-1 ring-slate-100" title="Holgura libre: cuánto puede retrasarse sin afectar a las tareas siguientes">
               <div class="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">Holg. libre</div>
-              <div class="font-mono font-bold text-slate-700 tabular-nums">{{ fmt(task.freeSlack) }}{{ u }}</div>
+              <div class="font-mono font-bold text-slate-700 tabular-nums">{{ fmtSlack(task.freeSlack) }}</div>
             </div>
             <div v-if="task.stdDev > 0" class="px-1.5 py-1 rounded bg-slate-50 ring-1 ring-slate-100" title="Desviación estándar PERT (incertidumbre)">
               <div class="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">σ PERT</div>
