@@ -160,11 +160,11 @@ function showSpi(t: CpmTask): boolean {
       <div class="flex items-center justify-end gap-3 text-[9px] text-slate-400 mb-1">
         <span class="inline-flex items-center gap-0.5">
           <UIcon name="i-heroicons-clock" class="w-2.5 h-2.5" />
-          Trabajo
+          <span class="font-semibold">trab.</span> = trabajo
         </span>
         <span class="inline-flex items-center gap-0.5">
           <UIcon name="i-heroicons-arrows-pointing-out" class="w-2.5 h-2.5" />
-          Margen
+          <span class="font-semibold">marg.</span> = margen
         </span>
       </div>
 
@@ -239,6 +239,7 @@ function showSpi(t: CpmTask): boolean {
           >
             <UIcon name="i-heroicons-clock" class="w-2.5 h-2.5 text-slate-400" />
             {{ fmt(task.duration) }}{{ u }}
+            <span class="text-[9px] font-normal text-slate-400 ml-0.5">trab.</span>
           </span>
 
           <span
@@ -252,6 +253,7 @@ function showSpi(t: CpmTask): boolean {
           >
             <UIcon name="i-heroicons-arrows-pointing-out" class="w-2.5 h-2.5 mr-0.5 opacity-70" />
             {{ fmtSlack(task.slack) }}
+            <span class="text-[9px] font-normal opacity-60 ml-0.5">marg.</span>
           </span>
 
           <UIcon
