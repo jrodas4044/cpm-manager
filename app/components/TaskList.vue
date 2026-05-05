@@ -25,7 +25,7 @@ defineEmits<{
 const u = computed(() => unitShort(props.timeUnit))
 const uPlural = computed(() => unitPlural(props.timeUnit))
 
-type FilterKey = 'all' | 'critical' | 'in_progress' | 'delayed'
+type FilterKey = 'all' | 'critical' | 'in_progress' | 'delayed' | 'completed'
 const filter = ref<FilterKey>('all')
 const search = ref('')
 const expanded = ref<Set<string>>(new Set())
@@ -56,6 +56,7 @@ const counts = computed(() => ({
   critical: props.tasks.filter(t => t.isCritical).length,
   in_progress: props.tasks.filter(t => t.status === 'in_progress').length,
   delayed: props.tasks.filter(t => t.trackingStatus === 'minor_delay' || t.trackingStatus === 'critical_delay').length,
+  completed: props.tasks.filter(t => t.status === 'completed').length,
 }))
 
 const filterTabs = computed(() => [
@@ -63,6 +64,7 @@ const filterTabs = computed(() => [
   { key: 'critical' as FilterKey, label: 'Críticas', count: counts.value.critical },
   { key: 'in_progress' as FilterKey, label: 'En curso', count: counts.value.in_progress },
   { key: 'delayed' as FilterKey, label: 'Atrasadas', count: counts.value.delayed },
+  { key: 'completed' as FilterKey, label: 'Completadas', count: counts.value.completed },
 ])
 
 const visibleTasks = computed(() => {
@@ -70,6 +72,7 @@ const visibleTasks = computed(() => {
   if (filter.value === 'critical') list = list.filter(t => t.isCritical)
   else if (filter.value === 'in_progress') list = list.filter(t => t.status === 'in_progress')
   else if (filter.value === 'delayed') list = list.filter(t => t.trackingStatus === 'minor_delay' || t.trackingStatus === 'critical_delay')
+  else if (filter.value === 'completed') list = list.filter(t => t.status === 'completed')
   const q = search.value.trim().toLowerCase()
   if (q) list = list.filter(t => t.name.toLowerCase().includes(q) || (t.assignee ?? '').toLowerCase().includes(q))
   return list
@@ -170,7 +173,9 @@ function showSpi(t: CpmTask): boolean {
                 ? 'bg-rose-500 text-white'
                 : tab.key === 'delayed'
                   ? 'bg-amber-500 text-white'
-                  : 'bg-slate-900 text-white'
+                  : tab.key === 'completed'
+                    ? 'bg-emerald-500 text-white'
+                    : 'bg-slate-900 text-white'
               : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
           ]"
           @click="filter = tab.key"
