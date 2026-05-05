@@ -79,6 +79,9 @@ const nearCriticalTasks = computed(() =>
             <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Duración esperada</div>
             <div class="font-mono font-bold text-2xl text-slate-900 tabular-nums leading-none">
               {{ cpm.totalDuration.toFixed(2) }}<span class="text-sm text-slate-400 ml-1 font-normal">{{ u }}</span>
+              <div v-if="timeUnit === 'hours' && cpm.totalDuration >= 24" class="text-xs text-slate-400 font-normal mt-0.5">
+                ≈ {{ (cpm.totalDuration / 24).toFixed(1) }} días calendario
+              </div>
             </div>
             <div class="text-[10px] text-slate-500 mt-1">μ (media de la ruta crítica)</div>
           </div>

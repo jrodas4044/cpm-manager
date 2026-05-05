@@ -343,8 +343,13 @@ function showSpi(t: CpmTask): boolean {
     <div v-if="tasks.length > 0" class="mt-1.5 pt-2 border-t border-slate-200/70 flex items-center gap-2">
       <div class="flex-1 rounded-md bg-slate-50 ring-1 ring-slate-200 px-2 py-1 flex items-center justify-between">
         <span class="text-[9px] text-slate-500 font-semibold uppercase tracking-wider">Total</span>
-        <span class="font-mono font-bold text-xs text-slate-900 tabular-nums">
-          {{ totalDuration.toFixed(1) }}<span class="text-[9px] text-slate-400 ml-0.5">{{ uPlural }}</span>
+        <span class="font-mono font-bold text-xs text-slate-900 tabular-nums" :title="`${totalDuration.toFixed(1)} ${uPlural}`">
+          <template v-if="timeUnit === 'hours' && totalDuration >= 24">
+            {{ (totalDuration / 24).toFixed(1) }}<span class="text-[9px] text-slate-400 ml-0.5">días</span>
+          </template>
+          <template v-else>
+            {{ totalDuration.toFixed(1) }}<span class="text-[9px] text-slate-400 ml-0.5">{{ uPlural }}</span>
+          </template>
         </span>
       </div>
       <div :class="['flex-1 rounded-md ring-1 px-2 py-1 flex items-center justify-between', counts.critical > 0 ? 'bg-rose-50 ring-rose-200' : 'bg-slate-50 ring-slate-200']">
