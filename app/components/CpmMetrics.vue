@@ -83,48 +83,56 @@ function startLabel(task: CpmTask): string {
   <div class="w-full h-full overflow-auto bg-slate-50 p-4 space-y-4">
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
       <div class="bg-white rounded-lg ring-1 ring-slate-200 p-3">
-        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Fecha fin (plan)</div>
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Fin planeado</div>
         <div class="font-mono text-base font-bold text-slate-700 mt-1">{{ fmtDate(metrics.plannedFinishDate) }}</div>
+        <div class="text-[10px] text-slate-400 mt-1.5 leading-tight">Si todo va según el plan original</div>
       </div>
       <div class="bg-white rounded-lg ring-1 ring-slate-200 p-3">
-        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Fecha fin (proyectada)</div>
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Fin estimado</div>
         <div :class="['font-mono text-base font-bold mt-1', deltaClass(metrics.durationDelta)]">
           {{ fmtDate(metrics.effectiveFinishDate) }}
         </div>
+        <div class="text-[10px] text-slate-400 mt-1.5 leading-tight">Considera avance y reagendamientos</div>
       </div>
       <div class="bg-white rounded-lg ring-1 ring-slate-200 p-3">
-        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Δ Proyecto</div>
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Diferencia vs plan</div>
         <div :class="['font-mono text-base font-bold mt-1', deltaClass(metrics.durationDelta)]">
           {{ metrics.durationDelta > 0 ? '+' : '' }}{{ metrics.durationDelta.toFixed(1) }}{{ u }}
         </div>
+        <div class="text-[10px] text-slate-400 mt-1.5 leading-tight">+ atraso · − adelanto</div>
       </div>
       <div class="bg-white rounded-lg ring-1 ring-slate-200 p-3">
-        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Avance global</div>
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Avance del proyecto</div>
         <div class="font-mono text-base font-bold text-slate-700 mt-1">{{ metrics.globalProgress.toFixed(0) }}%</div>
         <div class="h-1 bg-slate-100 rounded-full overflow-hidden mt-1">
           <div class="h-full bg-emerald-500" :style="{ width: `${metrics.globalProgress}%` }" />
         </div>
+        <div class="text-[10px] text-slate-400 mt-1.5 leading-tight">% del trabajo completado</div>
       </div>
       <div class="bg-white rounded-lg ring-1 ring-slate-200 p-3">
-        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">SPI promedio</div>
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Rendimiento</div>
         <div :class="['font-mono text-base font-bold mt-1', spiClass(metrics.averageSpi)]">
           {{ metrics.averageSpi.toFixed(2) }}
+          <span class="text-[10px] text-slate-400 font-normal">(SPI)</span>
         </div>
+        <div class="text-[10px] text-slate-400 mt-1.5 leading-tight">1.0 = a tiempo · &lt;1 = lento · &gt;1 = rápido</div>
       </div>
       <div class="bg-white rounded-lg ring-1 ring-slate-200 p-3">
-        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Tareas atrasadas</div>
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Atrasadas</div>
         <div :class="['font-mono text-base font-bold mt-1', metrics.delayedCount > 0 ? 'text-rose-700' : 'text-slate-700']">
           {{ metrics.delayedCount }} <span class="text-[10px] text-slate-400">/ {{ metrics.totalCount }}</span>
         </div>
+        <div class="text-[10px] text-slate-400 mt-1.5 leading-tight">Que deberían haber avanzado más</div>
       </div>
       <div class="bg-white rounded-lg ring-1 ring-slate-200 p-3">
-        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Tareas críticas</div>
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Críticas</div>
         <div :class="['font-mono text-base font-bold mt-1', metrics.criticalCount > 0 ? 'text-rose-700' : 'text-slate-700']">
           {{ metrics.criticalCount }}
         </div>
+        <div class="text-[10px] text-slate-400 mt-1.5 leading-tight">Si se atrasan, atrasan el proyecto</div>
       </div>
       <div class="bg-white rounded-lg ring-1 ring-slate-200 p-3">
-        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Ruta crítica</div>
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Cadena que define la duración</div>
         <div class="text-xs font-medium text-slate-700 mt-1 truncate" :title="metrics.criticalPathLabel">
           {{ metrics.criticalPathLabel }}
         </div>
@@ -134,7 +142,8 @@ function startLabel(task: CpmTask): string {
     <section class="grid grid-cols-1 md:grid-cols-2 gap-3">
       <div class="bg-white rounded-lg ring-1 ring-slate-200 overflow-hidden">
         <header class="px-3 py-2 bg-slate-50 border-b border-slate-200">
-          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Curva S · Avance acumulado</h3>
+          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Avance del proyecto en el tiempo</h3>
+          <div class="text-[10px] text-slate-500 mt-0.5">Línea azul = plan · línea gris = real · punto rojo = hoy</div>
         </header>
         <div class="p-3">
           <SCurveChart :data="charts.sCurve" :unit-short-label="u" />
@@ -142,7 +151,8 @@ function startLabel(task: CpmTask): string {
       </div>
       <div class="bg-white rounded-lg ring-1 ring-slate-200 overflow-hidden">
         <header class="px-3 py-2 bg-slate-50 border-b border-slate-200">
-          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">SPI por tarea</h3>
+          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Rendimiento por tarea</h3>
+          <div class="text-[10px] text-slate-500 mt-0.5">1.0 = a tiempo · barras rojas = lentas · verdes = al día</div>
         </header>
         <div class="p-3">
           <SpiBarChart :data="charts.spi" />
@@ -152,7 +162,8 @@ function startLabel(task: CpmTask): string {
 
     <section class="bg-white rounded-lg ring-1 ring-slate-200 overflow-hidden">
       <header class="px-3 py-2 bg-slate-50 border-b border-slate-200">
-        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Distribución de desviaciones · Tareas cerradas</h3>
+        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Qué tan precisas fueron tus estimaciones</h3>
+        <div class="text-[10px] text-slate-500 mt-0.5">Cuántas tareas terminaron en cada rango de desviación</div>
       </header>
       <div class="p-3">
         <DurationDistribution :data="charts.distribution" />
@@ -160,19 +171,22 @@ function startLabel(task: CpmTask): string {
     </section>
 
     <section v-if="metrics.delayedTasks.length > 0" class="bg-white rounded-lg ring-1 ring-slate-200 overflow-hidden">
-      <header class="px-3 py-2 bg-rose-50 border-b border-rose-100 flex items-center gap-2">
-        <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4 text-rose-600" />
-        <h3 class="text-xs font-bold text-rose-900 uppercase tracking-wider">Acción urgente · Atrasadas</h3>
-        <span class="ml-auto text-[10px] text-rose-700 font-semibold">{{ metrics.delayedTasks.length }}</span>
+      <header class="px-3 py-2 bg-rose-50 border-b border-rose-100">
+        <div class="flex items-center gap-2">
+          <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4 text-rose-600" />
+          <h3 class="text-xs font-bold text-rose-900 uppercase tracking-wider">Atención · Tareas atrasadas</h3>
+          <span class="ml-auto text-[10px] text-rose-700 font-semibold">{{ metrics.delayedTasks.length }}</span>
+        </div>
+        <div class="text-[10px] text-rose-700/70 mt-0.5">Ordenadas por urgencia (impacto en el cronograma)</div>
       </header>
       <table class="w-full text-xs">
         <thead class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
           <tr>
             <th class="text-left px-3 py-2 font-semibold">Tarea</th>
             <th class="text-left px-2 py-2 font-semibold">Avance</th>
-            <th class="text-left px-2 py-2 font-semibold">SPI</th>
+            <th class="text-left px-2 py-2 font-semibold">Rendimiento</th>
             <th class="text-left px-2 py-2 font-semibold">Atraso</th>
-            <th class="text-left px-2 py-2 font-semibold">Slack consumido</th>
+            <th class="text-left px-2 py-2 font-semibold">Margen consumido</th>
             <th class="text-left px-2 py-2 font-semibold">Responsable</th>
           </tr>
         </thead>
@@ -206,10 +220,13 @@ function startLabel(task: CpmTask): string {
     </section>
 
     <section v-if="metrics.upcomingTasks.length > 0" class="bg-white rounded-lg ring-1 ring-slate-200 overflow-hidden">
-      <header class="px-3 py-2 bg-sky-50 border-b border-sky-100 flex items-center gap-2">
-        <UIcon name="i-heroicons-arrow-trending-up" class="w-4 h-4 text-sky-600" />
-        <h3 class="text-xs font-bold text-sky-900 uppercase tracking-wider">Próximas a iniciar</h3>
-        <span class="ml-auto text-[10px] text-sky-700 font-semibold">{{ metrics.upcomingTasks.length }}</span>
+      <header class="px-3 py-2 bg-sky-50 border-b border-sky-100">
+        <div class="flex items-center gap-2">
+          <UIcon name="i-heroicons-arrow-trending-up" class="w-4 h-4 text-sky-600" />
+          <h3 class="text-xs font-bold text-sky-900 uppercase tracking-wider">Por arrancar pronto</h3>
+          <span class="ml-auto text-[10px] text-sky-700 font-semibold">{{ metrics.upcomingTasks.length }}</span>
+        </div>
+        <div class="text-[10px] text-sky-700/70 mt-0.5">Las próximas que pueden empezar</div>
       </header>
       <table class="w-full text-xs">
         <thead class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
@@ -217,7 +234,7 @@ function startLabel(task: CpmTask): string {
             <th class="text-left px-3 py-2 font-semibold">Tarea</th>
             <th class="text-left px-2 py-2 font-semibold">Inicio estimado</th>
             <th class="text-left px-2 py-2 font-semibold">Duración</th>
-            <th class="text-left px-2 py-2 font-semibold">Predecesoras pendientes</th>
+            <th class="text-left px-2 py-2 font-semibold">Tareas previas pendientes</th>
           </tr>
         </thead>
         <tbody>
@@ -237,10 +254,13 @@ function startLabel(task: CpmTask): string {
     </section>
 
     <section v-if="metrics.deviatedClosedTasks.length > 0" class="bg-white rounded-lg ring-1 ring-slate-200 overflow-hidden">
-      <header class="px-3 py-2 bg-slate-100 border-b border-slate-200 flex items-center gap-2">
-        <UIcon name="i-heroicons-clock" class="w-4 h-4 text-slate-600" />
-        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Cerradas con desviación</h3>
-        <span class="ml-auto text-[10px] text-slate-600 font-semibold">{{ metrics.deviatedClosedTasks.length }}</span>
+      <header class="px-3 py-2 bg-slate-100 border-b border-slate-200">
+        <div class="flex items-center gap-2">
+          <UIcon name="i-heroicons-clock" class="w-4 h-4 text-slate-600" />
+          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Terminadas con tiempo distinto al plan</h3>
+          <span class="ml-auto text-[10px] text-slate-600 font-semibold">{{ metrics.deviatedClosedTasks.length }}</span>
+        </div>
+        <div class="text-[10px] text-slate-500 mt-0.5">Diferencia entre el tiempo planeado y el real</div>
       </header>
       <table class="w-full text-xs">
         <thead class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
@@ -248,7 +268,7 @@ function startLabel(task: CpmTask): string {
             <th class="text-left px-3 py-2 font-semibold">Tarea</th>
             <th class="text-left px-2 py-2 font-semibold">Plan</th>
             <th class="text-left px-2 py-2 font-semibold">Real</th>
-            <th class="text-left px-2 py-2 font-semibold">Δ</th>
+            <th class="text-left px-2 py-2 font-semibold">Diferencia</th>
             <th class="text-left px-2 py-2 font-semibold">Responsable</th>
           </tr>
         </thead>
