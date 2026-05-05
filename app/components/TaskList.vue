@@ -157,6 +157,17 @@ function showSpi(t: CpmTask): boolean {
         />
       </div>
 
+      <div class="flex items-center justify-end gap-3 text-[9px] text-slate-400 mb-1">
+        <span class="inline-flex items-center gap-0.5">
+          <UIcon name="i-heroicons-clock" class="w-2.5 h-2.5" />
+          Trabajo
+        </span>
+        <span class="inline-flex items-center gap-0.5">
+          <UIcon name="i-heroicons-arrows-pointing-out" class="w-2.5 h-2.5" />
+          Margen
+        </span>
+      </div>
+
       <div class="flex items-center gap-1">
         <button
           v-for="tab in filterTabs"
@@ -222,7 +233,11 @@ function showSpi(t: CpmTask): boolean {
 
           <UIcon v-if="task.isCritical" name="i-heroicons-fire" class="w-3 h-3 text-rose-500 flex-shrink-0" />
 
-          <span class="font-mono text-[10px] font-bold text-slate-700 tabular-nums flex-shrink-0">
+          <span
+            class="inline-flex items-center gap-0.5 font-mono text-[10px] font-bold text-slate-700 tabular-nums flex-shrink-0"
+            :title="`Tiempo de trabajo: ${fmt(task.duration)}${u}`"
+          >
+            <UIcon name="i-heroicons-clock" class="w-2.5 h-2.5 text-slate-400" />
             {{ fmt(task.duration) }}{{ u }}
           </span>
 
@@ -233,8 +248,9 @@ function showSpi(t: CpmTask): boolean {
                 : task.isNearCritical ? 'bg-amber-100 text-amber-700'
                 : 'bg-emerald-100 text-emerald-700'
             ]"
-            :title="`Holgura total: ${fmtSlackLong(task.slack)} · Holgura libre: ${fmtSlackLong(task.freeSlack)}`"
+            :title="`Margen disponible: ${fmtSlackLong(task.slack)} (sin afectar el cronograma) · Margen libre: ${fmtSlackLong(task.freeSlack)} (sin afectar la siguiente tarea)`"
           >
+            <UIcon name="i-heroicons-arrows-pointing-out" class="w-2.5 h-2.5 mr-0.5 opacity-70" />
             {{ fmtSlack(task.slack) }}
           </span>
 
