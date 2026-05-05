@@ -195,20 +195,21 @@ function showSpi(t: CpmTask): boolean {
       Sin coincidencias
     </div>
 
-    <div v-if="visibleTasks.length > 0" class="flex items-center justify-end pr-1.5 pb-1 mb-0.5 border-b border-slate-200/70">
-      <div class="grid grid-cols-2 gap-1 w-[150px] text-[9px] uppercase tracking-wider font-semibold text-slate-400">
-        <div class="flex items-center justify-center gap-1">
-          <UIcon name="i-heroicons-clock" class="w-2.5 h-2.5" />
-          Trabajo
-        </div>
-        <div class="flex items-center justify-center gap-1">
-          <UIcon name="i-heroicons-arrows-pointing-out" class="w-2.5 h-2.5" />
-          Margen
+    <div v-else class="flex flex-col flex-1 min-h-0">
+      <div class="flex items-center justify-end pr-1.5 pb-1 mb-0.5 border-b border-slate-200/70">
+        <div class="grid grid-cols-2 gap-1 w-[150px] text-[9px] uppercase tracking-wider font-semibold text-slate-400">
+          <div class="flex items-center justify-center gap-1">
+            <UIcon name="i-heroicons-clock" class="w-2.5 h-2.5" />
+            Trabajo
+          </div>
+          <div class="flex items-center justify-center gap-1">
+            <UIcon name="i-heroicons-arrows-pointing-out" class="w-2.5 h-2.5" />
+            Margen
+          </div>
         </div>
       </div>
-    </div>
 
-    <div v-else class="space-y-1 overflow-y-auto flex-1 py-1.5 px-0.5 -mx-0.5">
+      <div class="space-y-1 overflow-y-auto flex-1 py-1.5 px-0.5 -mx-0.5">
       <div
         v-for="task in visibleTasks"
         :key="task.id"
@@ -367,6 +368,7 @@ function showSpi(t: CpmTask): boolean {
           </div>
         </div>
       </div>
+    </div>
     </div>
 
     <div v-if="tasks.length > 0" class="mt-1.5 pt-2 border-t border-slate-200/70 flex items-center gap-2">
