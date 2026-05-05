@@ -126,6 +126,7 @@ export function useCpm(
       status: t.status,
       actual_start: t.actual_start,
       actual_finish: t.actual_finish,
+      taskStartDate: t.start_date,
       es: effPass.es.get(t.id)!,
       duration,
       slack,

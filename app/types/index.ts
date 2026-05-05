@@ -232,6 +232,7 @@ export interface TrackingInput {
   status: Task['status']
   actual_start?: string
   actual_finish?: string
+  taskStartDate?: string
   es: number
   duration: number
   slack: number
@@ -252,7 +253,7 @@ export interface TrackingOutput {
 
 export function computeTracking(input: TrackingInput): TrackingOutput {
   const {
-    progress, status, actual_start, actual_finish,
+    progress, status, actual_start, actual_finish, taskStartDate,
     es, duration, slack, isCritical,
     projectStart, unit, today,
   } = input
@@ -272,6 +273,7 @@ export function computeTracking(input: TrackingInput): TrackingOutput {
 
   const referenceStart =
     parseISODate(actual_start) ??
+    parseISODate(taskStartDate) ??
     (projectStart ? offsetToDate(projectStart, es, unit) : null)
 
   if (!referenceStart) {

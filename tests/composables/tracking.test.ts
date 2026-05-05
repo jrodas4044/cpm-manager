@@ -127,4 +127,48 @@ describe('computeTracking', () => {
     })
     expect(out.trackingStatus).toBe('not_started')
   })
+
+  it('not_started: task.start_date futuro tiene prioridad sobre el plan CPM', () => {
+    // Sin actual_start, sin actual_finish. CPM diría que debió arrancar 2026-05-01
+    // pero el usuario reagendó la tarea para 2026-05-13 vía task.start_date.
+    const out = computeTracking({
+      ...base,
+      status: 'pending',
+      progress: 0,
+      taskStartDate: '2026-05-13',
+      today: day('2026-05-06'),
+    })
+    expect(out.trackingStatus).toBe('not_started')
+    expect(out.expectedProgress).toBe(0)
+  })
+
+  it('actual_start gana sobre task.start_date cuando ambos existen', () => {
+    // actual_start dice que ya arrancó hace 5 días; task.start_date dice "próxima semana".
+    // actual_start tiene prioridad porque refleja realidad.
+    const out = computeTracking({
+      ...base,
+      status: 'in_progress',
+      progress: 50,
+      actual_start: '2026-05-01',
+      taskStartDate: '2026-05-13',
+      today: day('2026-05-06'),
+    })
+    // referenceStart = 2026-05-01, elapsed=5d, expected=50%, on_track
+    expect(out.trackingStatus).toBe('on_track')
+    expect(out.expectedProgress).toBeCloseTo(50)
+  })
+
+  it('task.start_date pasado funciona como referencia normal', () => {
+    // Sin actual_start. task.start_date está en el pasado, hace 3 días. duration=10.
+    // Expected = 30%. progress=10 → atrasada.
+    const out = computeTracking({
+      ...base,
+      status: 'in_progress',
+      progress: 10,
+      taskStartDate: '2026-05-03',
+      today: day('2026-05-06'),
+    })
+    expect(out.expectedProgress).toBeCloseTo(30)
+    expect(['minor_delay', 'critical_delay']).toContain(out.trackingStatus)
+  })
 })
