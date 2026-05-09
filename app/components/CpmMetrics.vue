@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { unitShort, unitPlural, formatRealDate, type CpmResult, type CpmTask, type Project, type TaskDependency } from '~/types'
+import { fmtDurationLong, fmtDurationShort } from '~/lib/durationFmt'
 import { useMetrics } from '~/composables/useMetrics'
 import { useCharts } from '~/composables/useCharts'
 import SCurveChart from '~/components/charts/SCurveChart.vue'
@@ -28,6 +29,8 @@ const charts = computed(() => useCharts(props.cpm, props.project))
 function fmt(n: number): string {
   return Number.isInteger(n) ? n.toString() : n.toFixed(2)
 }
+
+const projUnit = computed(() => props.project?.time_unit ?? 'days')
 
 function fmtDate(d: Date | null): string {
   if (!d) return '—'
@@ -83,16 +86,30 @@ function startLabel(task: CpmTask): string {
   <div class="w-full h-full overflow-auto bg-slate-50 p-4 space-y-4">
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
       <div class="bg-white rounded-lg ring-1 ring-slate-200 p-3">
-        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Fin planeado</div>
-        <div class="font-mono text-base font-bold text-slate-700 mt-1">{{ fmtDate(metrics.plannedFinishDate) }}</div>
-        <div class="text-[10px] text-slate-400 mt-1.5 leading-tight">Si todo va según el plan original</div>
-      </div>
-      <div class="bg-white rounded-lg ring-1 ring-slate-200 p-3">
         <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Fin estimado</div>
         <div :class="['font-mono text-base font-bold mt-1', deltaClass(metrics.durationDelta)]">
           {{ fmtDate(metrics.effectiveFinishDate) }}
         </div>
-        <div class="text-[10px] text-slate-400 mt-1.5 leading-tight">Considera avance y reagendamientos</div>
+        <div class="text-[10px] text-slate-400 mt-1.5 leading-tight">
+          <template v-if="Math.abs(metrics.durationDelta) < 0.05">
+            Coincide con el plan original
+          </template>
+          <template v-else>
+            Plan: {{ fmtDate(metrics.plannedFinishDate) }}
+          </template>
+        </div>
+      </div>
+      <div class="bg-white rounded-lg ring-1 ring-slate-200 p-3">
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+          Duración estimada
+        </div>
+        <div :class="['font-mono text-base font-bold mt-1', deltaClass(metrics.durationDelta)]">
+          {{ fmtDurationLong(cpm.totalDuration, projUnit).value }}
+          <span class="text-xs font-medium text-slate-500">{{ fmtDurationLong(cpm.totalDuration, projUnit).unit }}</span>
+        </div>
+        <div class="text-[10px] text-slate-400 mt-1.5 leading-tight">
+          Plan: {{ fmtDurationShort(cpm.plannedTotalDuration, projUnit) }}
+        </div>
       </div>
       <div class="bg-white rounded-lg ring-1 ring-slate-200 p-3">
         <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Diferencia vs plan</div>

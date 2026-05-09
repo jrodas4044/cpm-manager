@@ -25,12 +25,36 @@ const totalDuration = computed(() => cpmResult.value.totalDuration)
 const plannedTotalDuration = computed(() => cpmResult.value.plannedTotalDuration)
 const durationDelta = computed(() => cpmResult.value.durationDelta)
 
-const view = ref<'graph' | 'gantt' | 'metrics'>('graph')
+type ViewKey = 'tasks' | 'graph' | 'gantt' | 'metrics' | 'calendar' | 'kanban'
 const viewTabs = [
+  { label: 'Tareas', value: 'tasks', icon: 'i-heroicons-list-bullet' },
   { label: 'Grafo CPM', value: 'graph', icon: 'i-heroicons-share' },
   { label: 'Gantt', value: 'gantt', icon: 'i-heroicons-chart-bar' },
   { label: 'Métricas', value: 'metrics', icon: 'i-heroicons-chart-bar-square' },
-]
+  { label: 'Calendario', value: 'calendar', icon: 'i-heroicons-calendar-days' },
+  { label: 'Kanban', value: 'kanban', icon: 'i-heroicons-view-columns' },
+] as const
+
+const validViews: ReadonlySet<ViewKey> = new Set(viewTabs.map(t => t.value))
+const router = useRouter()
+
+function readViewFromQuery(): ViewKey {
+  const q = route.query.view
+  const v = Array.isArray(q) ? q[0] : q
+  return v && validViews.has(v as ViewKey) ? (v as ViewKey) : 'tasks'
+}
+
+const view = ref<ViewKey>(readViewFromQuery())
+
+watch(view, (next) => {
+  if (route.query.view === next) return
+  router.replace({ query: { ...route.query, view: next } })
+})
+
+watch(() => route.query.view, () => {
+  const next = readViewFromQuery()
+  if (next !== view.value) view.value = next
+})
 
 const showStats = ref(false)
 
@@ -130,6 +154,20 @@ async function handleSaved(taskData: Task, deps: string[]) {
   }
 }
 
+async function handleInlineUpdate(id: string, patch: Partial<Task>) {
+  try {
+    const updated = await updateTask(id, patch)
+    rawTasks.value = rawTasks.value.map(t => t.id === id ? updated : t)
+  } catch (e: any) {
+    toast.add({
+      title: 'Error al actualizar',
+      description: e.message,
+      color: 'error',
+      icon: 'i-heroicons-x-circle',
+    })
+  }
+}
+
 async function handleDelete(id: string) {
   const task = rawTasks.value.find(t => t.id === id)
   if (!task) return
@@ -191,10 +229,15 @@ function onKeydown(e: KeyboardEvent) {
   } else if (e.key === '/') {
     e.preventDefault()
     taskListRef.value?.focusSearch()
-  } else if (e.key === 'ArrowLeft') {
-    view.value = 'graph'
-  } else if (e.key === 'ArrowRight') {
-    view.value = 'gantt'
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    const order: ViewKey[] = ['tasks', 'graph', 'gantt', 'metrics', 'calendar', 'kanban']
+    const idx = order.indexOf(view.value)
+    if (idx !== -1) {
+      const next = e.key === 'ArrowLeft'
+        ? (idx - 1 + order.length) % order.length
+        : (idx + 1) % order.length
+      view.value = order[next]!
+    }
   }
 }
 
@@ -262,7 +305,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                   ? 'bg-primary text-white'
                   : 'text-slate-600 hover:bg-slate-100'
               ]"
-              @click="view = tab.value as 'graph' | 'gantt' | 'metrics'"
+              @click="view = tab.value as ViewKey"
             >
               <UIcon :name="tab.icon" class="w-4 h-4" />
               {{ tab.label }}
@@ -271,26 +314,25 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         </div>
       </div>
 
-      <div class="flex gap-4 flex-1 min-h-0">
-        <div class="w-72 flex-shrink-0 bg-white rounded-lg border p-4 flex flex-col">
-          <TaskList
-            ref="taskListRef"
-            :tasks="cpmTasks"
-            :dependencies="dependencies"
-            :total-duration="totalDuration"
-            :planned-total-duration="plannedTotalDuration"
-            :duration-delta="durationDelta"
-            :time-unit="timeUnit"
-            :start-date="startDate"
-            @add="openAddForm"
-            @edit="openEditForm"
-            @delete="handleDelete"
-          />
-        </div>
-
+      <div class="flex flex-1 min-h-0">
         <div class="flex-1 bg-white rounded-lg border overflow-hidden">
+          <div v-if="view === 'tasks'" class="h-full p-4 overflow-auto">
+            <TaskList
+              ref="taskListRef"
+              :tasks="cpmTasks"
+              :dependencies="dependencies"
+              :total-duration="totalDuration"
+              :planned-total-duration="plannedTotalDuration"
+              :duration-delta="durationDelta"
+              :time-unit="timeUnit"
+              :start-date="startDate"
+              @add="openAddForm"
+              @edit="openEditForm"
+              @delete="handleDelete"
+            />
+          </div>
           <CpmGraph
-            v-if="view === 'graph'"
+            v-else-if="view === 'graph'"
             :tasks="cpmTasks"
             :dependencies="dependencies"
             :time-unit="timeUnit"
@@ -304,11 +346,27 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             :start-date="startDate"
           />
           <CpmMetrics
-            v-else
+            v-else-if="view === 'metrics'"
             :cpm="cpmResult"
             :project="project"
             :dependencies="dependencies"
             @edit-task="openEditForm"
+          />
+          <CpmCalendar
+            v-else-if="view === 'calendar'"
+            :tasks="cpmTasks"
+            :project="project"
+            :time-unit="timeUnit"
+            @update="handleInlineUpdate"
+          />
+          <CpmKanban
+            v-else-if="view === 'kanban'"
+            :tasks="cpmTasks"
+            :dependencies="dependencies"
+            :time-unit="timeUnit"
+            :start-date="startDate"
+            @edit="openEditForm"
+            @update="handleInlineUpdate"
           />
         </div>
       </div>

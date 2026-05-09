@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { unitShort, unitPlural, probabilityByTarget, type CpmResult, type TimeUnit } from '~/types'
+import { fmtDurationShort, fmtDurationVerbose, fmtDurationWithHours } from '~/lib/durationFmt'
 
 const props = defineProps<{
   open: boolean
@@ -34,6 +35,14 @@ const confidenceMilestones = computed(() => [
 
 function targetForZ(z: number): number {
   return props.cpm.totalDuration + z * props.cpm.projectStdDev
+}
+
+function fmtBig(value: number): string {
+  return fmtDurationShort(value, props.timeUnit)
+}
+
+function fmtBigVerbose(value: number): string {
+  return fmtDurationVerbose(value, props.timeUnit)
 }
 
 const projectVariance = computed(() => props.cpm.projectVariance)
@@ -78,10 +87,15 @@ const nearCriticalTasks = computed(() =>
           <div class="rounded-xl p-3 bg-gradient-to-br from-slate-50 to-white ring-1 ring-slate-200">
             <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Duración esperada</div>
             <div class="font-mono font-bold text-2xl text-slate-900 tabular-nums leading-none">
-              {{ cpm.totalDuration.toFixed(2) }}<span class="text-sm text-slate-400 ml-1 font-normal">{{ u }}</span>
-              <div v-if="timeUnit === 'hours' && cpm.totalDuration >= 24" class="text-xs text-slate-400 font-normal mt-0.5">
-                ≈ {{ (cpm.totalDuration / 24).toFixed(1) }} días calendario
-              </div>
+              <template v-if="timeUnit === 'hours' && cpm.totalDuration >= 24">
+                {{ (cpm.totalDuration / 24).toFixed(1) }}<span class="text-sm text-slate-400 ml-1 font-normal">días</span>
+                <div class="text-xs text-slate-400 font-normal mt-0.5">
+                  ≈ {{ cpm.totalDuration.toFixed(2) }} h
+                </div>
+              </template>
+              <template v-else>
+                {{ cpm.totalDuration.toFixed(2) }}<span class="text-sm text-slate-400 ml-1 font-normal">{{ u }}</span>
+              </template>
             </div>
             <div class="text-[10px] text-slate-500 mt-1">μ (media de la ruta crítica)</div>
           </div>
@@ -111,7 +125,7 @@ const nearCriticalTasks = computed(() =>
             <div>
               <label class="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
                 <span>¿Probabilidad de terminar antes de…?</span>
-                <span class="font-mono font-bold text-emerald-700 tabular-nums">{{ targetDuration.toFixed(2) }} {{ uName }}</span>
+                <span class="font-mono font-bold text-emerald-700 tabular-nums">{{ fmtBigVerbose(targetDuration) }}</span>
               </label>
               <input
                 v-model.number="targetDuration"
@@ -123,9 +137,9 @@ const nearCriticalTasks = computed(() =>
                 :disabled="projectStdDev === 0"
               />
               <div class="flex justify-between text-[9px] text-slate-400 mt-0.5 font-mono tabular-nums">
-                <span>{{ Math.max(0, cpm.totalDuration - 4 * projectStdDev).toFixed(1) }}</span>
-                <span>{{ cpm.totalDuration.toFixed(1) }}</span>
-                <span>{{ (cpm.totalDuration + 4 * projectStdDev).toFixed(1) }}</span>
+                <span>{{ fmtBig(Math.max(0, cpm.totalDuration - 4 * projectStdDev), 1) }}</span>
+                <span>{{ fmtBig(cpm.totalDuration, 1) }}</span>
+                <span>{{ fmtBig(cpm.totalDuration + 4 * projectStdDev, 1) }}</span>
               </div>
             </div>
 
@@ -136,7 +150,7 @@ const nearCriticalTasks = computed(() =>
                   {{ probabilityPercent }}<span class="text-lg text-emerald-400">%</span>
                 </div>
                 <div class="text-[11px] text-slate-600 mt-0.5">
-                  P(duración ≤ <span class="font-mono">{{ targetDuration.toFixed(2) }}{{ u }}</span>)
+                  P(duración ≤ <span class="font-mono">{{ fmtBig(targetDuration) }}</span>)
                 </div>
               </div>
               <div class="w-32">
@@ -170,7 +184,7 @@ const nearCriticalTasks = computed(() =>
             >
               <span class="text-slate-700">{{ m.label }}</span>
               <span class="font-mono font-bold text-slate-900 tabular-nums">
-                {{ targetForZ(m.z).toFixed(2) }}<span class="text-xs text-slate-400 ml-0.5">{{ u }}</span>
+                {{ fmtDurationWithHours(targetForZ(m.z), timeUnit) }}
               </span>
             </div>
           </div>
